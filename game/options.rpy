@@ -23,7 +23,7 @@ define gui.show_name = True
 
 ## Версия игры.
 
-define config.version = "Beta-0.1"
+define config.version = "Beta-0.2"
 
 
 ## Текст, помещённый в экран "Об игре". Поместите текст между тройными скобками.
@@ -62,7 +62,7 @@ define config.has_voice = False
 ## проигрываться в главном меню. Этот файл продолжит проигрываться во время
 ## игры, если не будет остановлен, или не начнёт проигрываться другой аудиофайл.
 
-define config.main_menu_music = "sounds/music/Cruising.mp3"
+define config.main_menu_music = "sounds/music/Inquiry.mp3"
 
 
 ## Переходы ####################################################################

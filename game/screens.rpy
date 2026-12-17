@@ -118,6 +118,56 @@ screen say(who, what):
     if not renpy.variant("small"):
         add SideImage() xalign 0.0 yalign 1.0
 
+transform tbc_pulse:
+    alpha 1.0
+    linear 0.8 alpha 0.25
+    linear 0.8 alpha 1.0
+    repeat
+
+screen to_be_continued(chapter_title="КОНЕЦ БЕТЫ v0.2"):
+    modal True
+    zorder 200
+
+    add Solid("#08080c")
+
+    key "dismiss" action Return()
+    button:
+        xfill True
+        yfill True
+        action Return()
+
+    vbox:
+        align (0.5, 0.5)
+        spacing 20
+
+        text "[[ SIGNAL ABSENT ]":
+            xalign 0.5
+            font "fonts/JetBrainsMono-Regular.ttf"
+            size 20
+            color "#ff453a"
+
+        text "TO BE CONTINUED...":
+            xalign 0.5
+            font "fonts/JetBrainsMono-Bold.ttf"
+            size 68
+            color "#ffffff"
+
+        add Solid("#ff453a") xsize 360 ysize 2 xalign 0.5
+
+        text "[chapter_title]":
+            xalign 0.5
+            font "fonts/JetBrainsMono-Regular.ttf"
+            size 22
+            color "#888899"
+
+    text "Нажмите, чтобы вернуться в меню":
+        xalign 0.5
+        yalign 0.90
+        font "fonts/JetBrainsMono-Regular.ttf"
+        size 18
+        color "#666677"
+        at tbc_pulse
+
 screen loading(): ## Экран загрузки
 
     add Solid("#000000")
@@ -605,7 +655,7 @@ screen main_menu():
     ## заменять этот.
     tag menu
 
-    on "show" action Play("music", "sounds/music/Cruising.mp3", fadein=2.5, if_changed=True)
+    on "show" action Play("music", "sounds/music/Inquiry.mp3", fadein=2.5, if_changed=True)
 
     add "main_menu_slideshow" at menu_bg_zoom
     add Solid("#08080c88")
