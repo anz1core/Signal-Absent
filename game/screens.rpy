@@ -307,13 +307,13 @@ transform menu_bg_zoom:
     repeat
 
 
-image menu_slide1 = Transform("images/first floor/holl_bg.png", xysize=(1920, 1080))
-image menu_slide2 = Transform("images/colledge.png", xysize=(1920, 1080))
-image menu_slide3 = Transform("images/bus outside.png", xysize=(1920, 1080))
-image menu_slide4 = Transform("images/first floor/dark_holl.png", xysize=(1920, 1080))
-image menu_slide5 = Transform("images/first floor/academic depart_open.png", xysize=(1920, 1080))
-image menu_slide6 = Transform("images/fourth floor/4_floor_left.png", xysize=(1920, 1080))
-image menu_slide7 = Transform("images/fourth floor/4_floor_right.png", xysize=(1920, 1080))
+image menu_slide1 = Transform("images/backgrounds/college/first_floor/holl.png", xysize=(1920, 1080))
+image menu_slide2 = Transform("images/backgrounds/college/exterior.png", xysize=(1920, 1080))
+image menu_slide3 = Transform("images/backgrounds/bus_outside.png", xysize=(1920, 1080))
+image menu_slide4 = Transform("images/backgrounds/college/first_floor/dark_holl.png", xysize=(1920, 1080))
+image menu_slide5 = Transform("images/backgrounds/college/first_floor/academic_department_open.png", xysize=(1920, 1080))
+image menu_slide6 = Transform("images/backgrounds/college/fourth_floor/corridor_left.png", xysize=(1920, 1080))
+image menu_slide7 = Transform("images/backgrounds/college/fourth_floor/corridor_right.png", xysize=(1920, 1080))
 
 image main_menu_slideshow:
 
@@ -649,59 +649,117 @@ style navigation_button_text:
 ##
 ## https://www.renpy.org/doc/html/screen_special.html#main-menu
 
+transform signal_menu_edge_glitch:
+    alpha 0.65
+    xoffset 0
+    pause 2.8
+    alpha 1.0
+    xoffset -14
+    pause 0.06
+    alpha 0.3
+    xoffset 10
+    pause 0.05
+    alpha 0.95
+    xoffset -4
+    pause 0.08
+    xoffset 0
+    linear 0.35 alpha 0.65
+    pause 4.4
+    repeat
+
+transform signal_menu_title_glitch:
+    crop (0, 54, 960, 5)
+    ypos 268
+    xpos 106
+    alpha 1.0
+    pause 2.8
+    linear 0.04 xpos 87 alpha 0.65
+    pause 0.07
+    xpos 115
+    alpha 0.9
+    pause 0.05
+    linear 0.14 xpos 106 alpha 1.0
+    pause 4.64
+    repeat
+
 screen main_menu():
 
     ## Этот тег гарантирует, что любой другой экран с тем же тегом будет
     ## заменять этот.
     tag menu
 
+    default title = Text(renpy.translate_string(config.name), style="signal_menu_title", substitute=False)
+
     on "show" action Play("music", "sounds/music/Inquiry.mp3", fadein=2.5, if_changed=True)
 
     add "main_menu_slideshow" at menu_bg_zoom
-    add Solid("#08080c88")
-    add Solid("#0b0b10e6") xsize 460 ysize 1080
+    add "images/menu/menu_signal_overlay.png"
+    add "images/menu/menu_signal_streaks.png" at signal_menu_edge_glitch
 
+    if gui.show_name:
+        text "[[ NO SIGNAL ]":
+            style "signal_menu_status"
+            pos (98, 171)
+
+        add Crop((0, 0, 960, 54), title) pos (98, 214)
+        add signal_menu_title_glitch(title)
+        add Crop((0, 59, 960, 61), title) pos (98, 273)
 
     vbox:
-        xpos 45
-        yalign 0.5
-        xsize 370
-        spacing 40
+        style_prefix "signal_menu"
+        pos (94, 376)
+        spacing 6
 
-        if gui.show_name:
-            vbox:
-                spacing 6
+        textbutton _("Начать") action Start()
+        textbutton _("Загрузить") action ShowMenu("load")
+        textbutton _("Настройки") action ShowMenu("preferences")
+        textbutton _("Об игре") action ShowMenu("about")
+        textbutton _("Помощь") action ShowMenu("help")
+        textbutton _("Выход") action Quit(confirm=not main_menu)
 
-                text "[[ NO SIGNAL ]":
-                    font "fonts/JetBrainsMono-Regular.ttf"
-                    size 18
-                    color "#ff453a"
+    add Solid("#dfc6ad"):
+        pos (56, 1022)
+        xysize ((1656 if gui.show_name else 1808), 2)
 
-                text "[config.name!t]":
-                    style "main_menu_title"
-                    font "fonts/JetBrainsMono-Bold.ttf"
-                    size 42
-                    color "#ffffff"
-                    xalign 0.5
+    if gui.show_name:
+        text "[config.version]":
+            style "signal_menu_version"
+            pos (1864, 1022)
+            anchor (1.0, 0.5)
 
-                text "[config.version]":
-                    style "main_menu_version"
-                    font "fonts/JetBrainsMono-Regular.ttf"
-                    size 18
-                    color "#777788"
-                    xalign 0.5
 
-        vbox:
-            style_prefix "main_menu_nav"
-            spacing 12
-            xfill True
+style signal_menu_status is default:
+    font "fonts/JetBrainsMono-Regular.ttf"
+    size 26
+    color "#ff514a"
 
-            textbutton _("Начать") action Start()
-            textbutton _("Загрузить") action ShowMenu("load")
-            textbutton _("Настройки") action ShowMenu("preferences")
-            textbutton _("Об игре") action ShowMenu("about")
-            textbutton _("Помощь") action ShowMenu("help")
-            textbutton _("Выход") action Quit(confirm=not main_menu)
+style signal_menu_title is default:
+    font "fonts/JetBrainsMono-Bold.ttf"
+    size 76
+    kerning 7
+    color "#ead1ba"
+
+style signal_menu_version is signal_menu_status:
+    size 25
+    color "#b59a87"
+
+style signal_menu_button is button:
+    xysize (340, 78)
+    padding (52, 0, 0, 0)
+    background None
+    hover_foreground Composite(
+        (340, 78),
+        (0, 23), Text("►", font="DejaVuSans.ttf", size=28, color="#f24239"),
+        (32, 77), Solid("#e53f38", xsize=220, ysize=1)
+    )
+
+style signal_menu_button_text is default:
+    font "fonts/JetBrainsMono-Regular.ttf"
+    size 39
+    kerning 1
+    yalign 0.5
+    idle_color "#ead1ba"
+    hover_color "#ff514a"
 
 
 style main_menu_frame is empty

@@ -23,7 +23,7 @@ define gui.show_name = True
 
 ## Версия игры.
 
-define config.version = "Beta-0.2"
+define config.version = "Beta-0.2+"
 
 
 ## Текст, помещённый в экран "Об игре". Поместите текст между тройными скобками.

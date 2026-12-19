@@ -1,4 +1,4 @@
-﻿default sanity = 0 # Счетчик рассудка - будет изменяться по мере игры. Влияет на некоторые решения и выборы в дальнейшем
+default sanity = 0 # Счетчик рассудка - будет изменяться по мере игры. Влияет на некоторые решения и выборы в дальнейшем
 
 # Определение персонажей игры.
 define sasha = Character('Саша:', kind=nvl, who_color="#008000", what_color="#f0f8ff", who_size=30, what_size=22, what_xpos=230)
@@ -18,23 +18,23 @@ define phrases = [
     "РАЗОЖМИ ПАЛЬЦЫ ГНИДА!"
 ]
 
-image Sasha_hmm = Transform("images/Sasha sprites/Sasha_hmm.png", zoom=0.47)
-image Sasha_norm = Transform("images/Sasha sprites/Sasha_norm.png", zoom = 0.47)
-image Sasha_angry = Transform("images/Sasha sprites/Sasha_angry.png", zoom = 0.47)
-image Sasha_terror = Transform("images/Sasha sprites/Sasha_terror.png", zoom = 0.47, yoffset=15)
-image outside_bus = Transform("images/bus outside.png", xysize=(1920, 1080))
-image colledge = Transform("images/colledge.png", xysize=(1920, 1080))
-image holl = Transform("images/first floor/holl_bg.png", xysize=(1920, 1080))
-image academic_department = Transform("images/first floor/academic depart.png", xysize=(1920, 1080))
-image dark_holl = Transform("images/first floor/dark_holl.png", xysize=(1920, 1080))
-image dark_Sasha_hmm = Transform("images/Sasha sprites/Sasha_hmm_dark.png", zoom = 0.47)
-image dark_terror_scared = Transform("images/Sasha sprites/Sasha_terror_dark.png", zoom = 0.47, yoffset=15)
-image academic_department_open = Transform("images/first floor/academic depart_open.png", xysize=(1920, 1080))
-image sasha_scared = Transform("images/Sasha sprites/sasha_scared.png", zoom=0.47)
-image botat = Transform("images/enemy/sereja_botat.png", zoom=0.27, yoffset=1.0)
-image enter = Transform("images/first floor/enter.png", xysize=(1920, 1080))
-image comutator = Transform("images/enemy/Komutator_man.png", zoom=0.47)
-image gasp = Transform("images/scene_of_gasp.png", zoom=0.48)
+image Sasha_hmm = Transform("images/sprites/sasha/sasha_hmm.png", zoom=0.47)
+image Sasha_norm = Transform("images/sprites/sasha/sasha_norm.png", zoom = 0.47)
+image Sasha_angry = Transform("images/sprites/sasha/sasha_angry.png", zoom = 0.47)
+image Sasha_terror = Transform("images/sprites/sasha/sasha_terror.png", zoom = 0.47, yoffset=15)
+image outside_bus = Transform("images/backgrounds/bus_outside.png", xysize=(1920, 1080))
+image colledge = Transform("images/backgrounds/college/exterior.png", xysize=(1920, 1080))
+image holl = Transform("images/backgrounds/college/first_floor/holl.png", xysize=(1920, 1080))
+image academic_department = Transform("images/backgrounds/college/first_floor/academic_department.png", xysize=(1920, 1080))
+image dark_holl = Transform("images/backgrounds/college/first_floor/dark_holl.png", xysize=(1920, 1080))
+image dark_Sasha_hmm = Transform("images/sprites/sasha/sasha_hmm_dark.png", zoom = 0.47)
+image dark_terror_scared = Transform("images/sprites/sasha/sasha_terror_dark.png", zoom = 0.47, yoffset=15)
+image academic_department_open = Transform("images/backgrounds/college/first_floor/academic_department_open.png", xysize=(1920, 1080))
+image sasha_scared = Transform("images/sprites/sasha/sasha_scared.png", zoom=0.47)
+image botat = Transform("images/sprites/enemies/sereja_botat.png", zoom=0.27, yoffset=1.0)
+image enter = Transform("images/backgrounds/college/first_floor/enter.png", xysize=(1920, 1080))
+image comutator = Transform("images/sprites/enemies/komutator_man.png", zoom=0.47)
+image gasp = Transform("images/illustrations/scene_of_gasp.png", zoom=0.48)
 
 transform lamp_blink: # Свет
     linear 0.04 matrixcolor BrightnessMatrix(-0.75)
