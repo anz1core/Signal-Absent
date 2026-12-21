@@ -1,4 +1,4 @@
-﻿################################################################################
+################################################################################
 ## Инициализация
 ################################################################################
 
@@ -208,7 +208,7 @@ transform keycap_pulse:
     linear 0.25 zoom 1.0
     repeat
 
-screen minigame(time_limit=8.0, difficulty=0.015, gain=0.060, phrases=phrases):
+screen minigame(time_limit=8.0, difficulty=difficulty, gain=0.065, phrases=phrases):
     modal True
     zorder 200
 
@@ -345,6 +345,15 @@ image main_menu_slideshow:
     pause 5
 
     repeat
+
+init python:
+    config.always_shown_screens.append("signal_menu_background")
+
+screen signal_menu_background():
+    zorder -10
+
+    if main_menu:
+        add "main_menu_slideshow" at menu_bg_zoom
 
 screen timed_choice(items, time_limit=5.0, timeout_value="choice_2"):
     modal True
@@ -555,8 +564,11 @@ screen quick_menu():
             textbutton _("Пропуск") action Skip() alternate Skip(fast=True, confirm=True)
             textbutton _("Авто") action Preference("auto-forward", "toggle")
             textbutton _("Скрыть") action HideInterface()
-            textbutton _("Сохранить") action ShowMenu('save')
-            textbutton _("Загрузить") action ShowMenu('load')
+            if _in_replay:
+                textbutton _("Главное меню") action Confirm(_("Вернуться к списку глав?"), EndReplay(confirm=False))
+            else:
+                textbutton _("Сохранить") action ShowMenu('save')
+                textbutton _("Загрузить") action ShowMenu('load')
             textbutton _("Опции") action ShowMenu('preferences')
 
 
@@ -590,57 +602,32 @@ screen navigation():
 
     vbox:
         style_prefix "navigation"
-
-        xpos gui.navigation_xpos
-        yalign 0.5
-
-        spacing 12
+        pos (168, 285)
+        spacing 8
 
         if main_menu:
-            style_prefix "main_menu_nav"
-
-        if main_menu:
-
             textbutton _("Начать") action Start()
-
         else:
-
             textbutton _("История") action ShowMenu("history")
+            if not _in_replay:
+                textbutton _("Сохранить") action ShowMenu("save")
 
-            textbutton _("Сохранить") action ShowMenu("save")
-
-        textbutton _("Загрузить") action ShowMenu("load")
-
-        textbutton _("Настройки") action ShowMenu("preferences")
-
-        if _in_replay:
-
-            textbutton _("Завершить повтор") action EndReplay(confirm=True)
-
-        elif not main_menu:
-
-            textbutton _("Главное меню") action MainMenu()
-
+        if not _in_replay:
+            textbutton _("Загрузить") action ShowMenu("load")
         textbutton _("Об игре") action ShowMenu("about")
 
         if renpy.variant("pc"):
-
-            ## Помощь не необходима и не относится к мобильным устройствам.
             textbutton _("Помощь") action ShowMenu("help")
 
-            ## Кнопка выхода блокирована в iOS и не нужна на Android.
-            textbutton _("Выход") action Quit(confirm=not main_menu)
 
+style navigation_button is signal_return_button:
+    xysize (310, 62)
+    padding (22, 0)
+    background None
+    selected_background signal_outline("#602721d9", "#c86b60")
 
-style navigation_button is gui_button
-style navigation_button_text is gui_button_text
-
-style navigation_button:
-    size_group "navigation"
-    properties gui.button_properties("navigation_button")
-
-style navigation_button_text:
-    properties gui.button_text_properties("navigation_button")
+style navigation_button_text is signal_return_button_text:
+    align (0.0, 0.5)
 
 
 ## Экран главного меню #########################################################
@@ -692,7 +679,6 @@ screen main_menu():
 
     on "show" action Play("music", "sounds/music/Inquiry.mp3", fadein=2.5, if_changed=True)
 
-    add "main_menu_slideshow" at menu_bg_zoom
     add "images/menu/menu_signal_overlay.png"
     add "images/menu/menu_signal_streaks.png" at signal_menu_edge_glitch
 
@@ -710,11 +696,11 @@ screen main_menu():
         pos (94, 376)
         spacing 6
 
+        textbutton _("Продолжить") action Continue()
         textbutton _("Начать") action Start()
         textbutton _("Загрузить") action ShowMenu("load")
+        textbutton _("Главы") action ShowMenu("chapters")
         textbutton _("Настройки") action ShowMenu("preferences")
-        textbutton _("Об игре") action ShowMenu("about")
-        textbutton _("Помощь") action ShowMenu("help")
         textbutton _("Выход") action Quit(confirm=not main_menu)
 
     add Solid("#dfc6ad"):
@@ -726,7 +712,6 @@ screen main_menu():
             style "signal_menu_version"
             pos (1864, 1022)
             anchor (1.0, 0.5)
-
 
 style signal_menu_status is default:
     font "fonts/JetBrainsMono-Regular.ttf"
@@ -760,6 +745,7 @@ style signal_menu_button_text is default:
     yalign 0.5
     idle_color "#ead1ba"
     hover_color "#ff514a"
+    insensitive_color "#968675"
 
 
 style main_menu_frame is empty
@@ -802,121 +788,45 @@ style main_menu_version:
 
 screen game_menu(title, scroll=None, yinitial=0.0):
 
-    style_prefix "game_menu"
+    use signal_menu_page(title, ()):
+        use navigation
 
-    if main_menu:
-        add gui.main_menu_background
-    else:
-        add gui.game_menu_background
+        add Solid("#b7a7976b") xysize (1, 622) pos (520, 285)
 
-    frame:
-        style "game_menu_outer_frame"
+        if scroll == "viewport":
+            viewport:
+                pos (560, 285)
+                xysize (1200, 622)
+                style_prefix "signal_page"
+                yinitial yinitial
+                scrollbars "vertical"
+                mousewheel True
+                draggable True
+                pagekeys True
 
-        hbox:
-
-            ## Резервирует пространство для навигации.
-            frame:
-                style "game_menu_navigation_frame"
-
-            frame:
-                style "game_menu_content_frame"
-
-                if scroll == "viewport":
-
-                    viewport:
-                        yinitial yinitial
-                        scrollbars "vertical"
-                        mousewheel True
-                        draggable True
-                        pagekeys True
-
-                        side_yfill True
-
-                        vbox:
-                            transclude
-
-                elif scroll == "vpgrid":
-
-                    vpgrid:
-                        cols 1
-                        yinitial yinitial
-
-                        scrollbars "vertical"
-                        mousewheel True
-                        draggable True
-                        pagekeys True
-
-                        side_yfill True
-
-                        transclude
-
-                else:
-
+                vbox:
                     transclude
 
-    use navigation
+        elif scroll == "vpgrid":
+            vpgrid:
+                pos (560, 285)
+                xysize (1200, 622)
+                style_prefix "signal_page"
+                cols 1
+                yinitial yinitial
+                scrollbars "vertical"
+                mousewheel True
+                draggable True
+                pagekeys True
 
-    textbutton _("Вернуться"):
-        style "return_button"
+                transclude
 
-        action Return()
+        else:
+            fixed:
+                pos (560, 285)
+                xysize (1200, 622)
 
-    label title
-
-    if main_menu:
-        key "game_menu" action ShowMenu("main_menu")
-
-
-style game_menu_outer_frame is empty
-style game_menu_navigation_frame is empty
-style game_menu_content_frame is empty
-style game_menu_viewport is gui_viewport
-style game_menu_side is gui_side
-style game_menu_scrollbar is gui_vscrollbar
-
-style game_menu_label is gui_label
-style game_menu_label_text is gui_label_text
-
-style return_button is navigation_button
-style return_button_text is navigation_button_text
-
-style game_menu_outer_frame:
-    bottom_padding 45
-    top_padding 180
-
-    background "gui/overlay/game_menu.png"
-
-style game_menu_navigation_frame:
-    xsize 420
-    yfill True
-
-style game_menu_content_frame:
-    left_margin 60
-    right_margin 30
-    top_margin 15
-
-style game_menu_viewport:
-    xsize 1380
-
-style game_menu_vscrollbar:
-    unscrollable gui.unscrollable
-
-style game_menu_side:
-    spacing 15
-
-style game_menu_label:
-    xpos 75
-    ysize 180
-
-style game_menu_label_text:
-    size gui.title_text_size
-    color gui.accent_color
-    yalign 0.5
-
-style return_button:
-    xpos gui.navigation_xpos
-    yalign 1.0
-    yoffset -45
+                transclude
 
 
 ## Экран Об игре ###############################################################
@@ -930,34 +840,32 @@ screen about():
 
     tag menu
 
-    ## Этот оператор включает игровое меню внутрь этого экрана. Дочерний vbox
-    ## включён в порт просмотра внутри экрана игрового меню.
-    use game_menu(_("Об игре"), scroll="viewport"):
+    use signal_settings_page(_("Об игре")):
+        viewport:
+            pos (168, 291)
+            xysize (1536, 625)
+            style_prefix "signal_page"
+            scrollbars "vertical"
+            mousewheel True
+            draggable True
+            pagekeys True
 
-        style_prefix "about"
+            vbox:
+                xmaximum 1280
+                spacing 24
 
-        vbox:
+                text "[config.name!t]" style "signal_pref_brand"
 
-            label "[config.name!t]"
-            text _("Версия [config.version!t]\n")
+                if gui.about:
+                    text "[gui.about!t]" style "signal_page_text"
 
-            ## gui.about обычно установлено в options.rpy.
-            if gui.about:
-                text "[gui.about!t]\n"
+                text _("Сделано с помощью {a=https://www.renpy.org/}Ren'Py{/a} [renpy.version_only]."):
+                    style "signal_page_text"
 
-            text _("Сделано с помощью {a=https://www.renpy.org/}Ren'Py{/a} [renpy.version_only].\n\n[renpy.license!t]")
+                text "[renpy.license!t]" style "signal_page_text"
 
 
-## Это переустанавливается в options.rpy для добавления текста на экран Об игре.
 define gui.about = ""
-
-
-style about_label is gui_label
-style about_label_text is gui_label_text
-style about_text is gui_text
-
-style about_label_text:
-    size gui.label_text_size
 
 
 ## Экраны загрузки и сохранения ################################################
@@ -986,76 +894,66 @@ screen file_slots(title):
 
     default page_name_value = FilePageNameInputValue(pattern=_("{} страница"), auto=_("Автосохранения"), quick=_("Быстрые сохранения"))
 
-    use game_menu(title):
+    $ columns = gui.file_slot_cols
+    $ rows = gui.file_slot_rows
+    $ card_width = 432
 
+    use signal_menu_page(title, (
+        (_("СОХРАНЕНИЕ"), [SensitiveIf(not main_menu and not _in_replay), ShowMenu("save")]),
+        (_("ЗАГРУЗКА"), ShowMenu("load")),
+    ), tab_width=224):
         fixed:
-
-            ## Это гарантирует, что ввод будет принимать enter перед остальными
-            ## кнопками.
             order_reverse True
 
-            ## Номер страницы, который может быть изменён посредством клика на
-            ## кнопку.
             button:
-                style "page_label"
-
+                style "signal_page_name_button"
+                pos (1752, 188)
+                xanchor 1.0
                 key_events True
-                xalign 0.5
                 action page_name_value.Toggle()
 
                 input:
-                    style "page_label_text"
+                    style "signal_page_name_input"
                     value page_name_value
-                
 
-            ## Таблица слотов.
-            grid gui.file_slot_cols gui.file_slot_rows:
-                style_prefix "slot"
+            if FileCurrentPage() == "auto":
+                $ autosaves = sorted(renpy.list_slots(r"^auto-"), key=renpy.slot_mtime, reverse=True)
 
-                xalign 0.5
-                yalign 0.5
+                $ used_rows = (len(autosaves) + columns - 1) // columns
+                $ slot_count = columns * max(rows, used_rows)
+                $ autosaves += [None] * (slot_count - len(autosaves))
 
-                spacing gui.slot_spacing
+                vpgrid:
+                    cols columns
+                    xalign 0.5
+                    ypos 266
+                    xysize (1344, 636)
+                    spacing 16
+                    style_prefix "signal_page"
+                    scrollbars "vertical"
+                    mousewheel True
+                    draggable True
+                    pagekeys True
 
-                for i in range(gui.file_slot_cols * gui.file_slot_rows):
+                    for display_number, name in enumerate(autosaves, 1):
+                        use signal_file_slot(name, card_width, display_number)
 
-                    $ slot = i + 1
+            else:
+                grid columns rows:
+                    xalign 0.5
+                    ypos 266
+                    spacing 16
 
-                    button:
-                        action FileAction(slot)
+                    for slot in range(1, columns * rows + 1):
+                        use signal_file_slot(slot, card_width)
 
-                        has vbox
-
-                        add FileScreenshot(slot) xalign 0.5
-
-                        text FileTime(slot, format=_("{#file_time}%A, %d %B %Y, %H:%M"), empty=_("Пустой слот")):
-                            style "slot_time_text"
-
-                        text FileSaveName(slot):
-                            style "slot_name_text"
-
-                        key "save_delete" action FileDelete(slot)
-
-                        if FileLoadable(slot):
-                            textbutton _("Удалить"):
-                                style "default"
-                                xalign 0.5
-                                padding(40,8)
-                                text_size 20
-                                text_color "#aaaaaa"
-                                text_hover_color "#ff4444"
-                                action FileDelete(slot)
-
-            ## Кнопки для доступа к другим страницам.
             hbox:
-                style_prefix "page"
-
+                style_prefix "signal_page_number"
                 xalign 0.5
-                yalign 1.0
+                ypos 914
+                spacing 8
 
-                spacing gui.page_spacing
-
-                textbutton _("<") action FilePagePrevious()
+                textbutton _("←") action FilePagePrevious()
 
                 if config.has_autosave:
                     textbutton _("{#auto_page}А") action FilePage("auto")
@@ -1063,43 +961,113 @@ screen file_slots(title):
                 if config.has_quicksave:
                     textbutton _("{#quick_page}Б") action FilePage("quick")
 
-                ## range(1, 10) задаёт диапазон значений от 1 до 9.
                 for page in range(1, 10):
                     textbutton "[page]" action FilePage(page)
 
-                textbutton _(">") action FilePageNext()
+                textbutton _("→") action FilePageNext()
 
 
-style page_label is gui_label
-style page_label_text is gui_label_text
-style page_button is gui_button
-style page_button_text is gui_button_text
+screen signal_file_slot(slot, width, display_number=None):
 
-style slot_button is gui_button
-style slot_button_text is gui_button_text
-style slot_time_text is slot_button_text
-style slot_name_text is slot_button_text
+    $ absolute = display_number is not None
+    $ number = display_number if absolute else slot
+    $ occupied = slot is not None and FileLoadable(slot, slot=absolute)
+    $ preview_size = (width - 32, (width - 32) * 9 // 16)
+    $ details_y = preview_size[1] + 25
 
-style page_label:
-    xpadding 75
-    ypadding 5
+    fixed:
+        xysize (width, details_y + 60)
 
-style page_label_text:
+        button:
+            style "signal_file_card"
+            xfill True
+            yfill True
+            action (FileAction(slot, slot=absolute) if slot is not None else None)
+            if slot is not None and not _in_replay:
+                key "save_delete" action FileDelete(slot, slot=absolute)
+
+            fixed:
+                if occupied:
+                    viewport:
+                        pos (16, 12)
+                        xysize preview_size
+
+                        fixed:
+                            xysize preview_size
+                            add Transform(FileScreenshot(slot, slot=absolute), xysize=preview_size, fit="contain") align (0.5, 0.5)
+
+                else:
+                    text _("Пустой слот"):
+                        style "signal_file_empty"
+                        xalign 0.5
+                        ypos (12 + preview_size[1] // 2)
+                        yanchor 0.5
+
+                add Solid("#b7a79756") xysize (preview_size[0], 1) pos (16, details_y - 6)
+
+                text _("Слот [number:02d]"):
+                    style "signal_file_label"
+                    pos (16, details_y)
+
+                if occupied:
+                    text FileTime(slot, slot=absolute, format=_("{#file_time}%d.%m.%Y  ·  %H:%M")):
+                        style "signal_file_meta"
+                        pos (width - 16, details_y + 2)
+                        xanchor 1.0
+
+                    text FileSaveName(slot, slot=absolute):
+                        style "signal_file_meta"
+                        pos (16, details_y + 29)
+                        xmaximum width - 162
+
+        if occupied and not _in_replay:
+            textbutton _("Удалить"):
+                style "signal_delete_button"
+                pos (width - 14, details_y + 29)
+                xanchor 1.0
+                action FileDelete(slot, slot=absolute)
+
+
+style signal_file_card is button:
+    padding (0, 0)
+    background signal_outline("#161111c9", "#b4a191a4")
+    hover_background signal_outline("#321e1ae2", "#ee6c61")
+
+style signal_file_label is signal_pref_label:
+    size 24
+    kerning 1
+
+style signal_file_meta is signal_file_label:
+    color "#b9a497"
+    size 20
+    kerning 0
+
+style signal_file_empty is signal_file_label:
+    color "#a89285"
+    size 26
+
+style signal_delete_button is button:
+    padding (10, 0)
+    background None
+    hover_background Solid("#681f1ed9")
+
+style signal_delete_button_text is signal_file_meta:
+    hover_color "#ffd2bf"
+
+style signal_page_name_button is signal_return_button:
+    xysize (355, 54)
+
+style signal_page_name_input is signal_file_label:
+    align (0.5, 0.5)
     text_align 0.5
-    layout "subtitle"
-    hover_color gui.hover_color
+    hover_color "#ff6559"
 
-style page_button:
-    properties gui.button_properties("page_button")
+style signal_page_number_button is signal_seg_button:
+    xysize (60, 53)
+    selected_foreground None
 
-style page_button_text:
-    properties gui.button_text_properties("page_button")
-
-style slot_button:
-    properties gui.button_properties("slot_button")
-
-style slot_button_text:
-    properties gui.button_text_properties("slot_button")
+style signal_page_number_button_text is signal_seg_button_text:
+    size 27
 
 
 ## Экран настроек ##############################################################
@@ -1108,304 +1076,441 @@ style slot_button_text:
 ##
 ## https://www.renpy.org/doc/html/screen_special.html#preferences
 
+default persistent.game_difficulty = "normal"
+
 screen preferences():
 
     tag menu
 
-    use game_menu(_("Настройки"), scroll="viewport"):
+    use signal_settings_page(_("Настройки")):
+        add Solid("#b7a7976b") xysize (1, 567) pos (960, 298)
 
         vbox:
+            pos (168, 291)
+            spacing 20
 
-            hbox:
-                box_wrap True
+            if renpy.variant("pc"):
+                use signal_segments(_("Режим экрана"), 286, (
+                    (_("Оконный"), Preference("display", "window")),
+                    (_("Полный"), Preference("display", "fullscreen")),
+                ))
 
-                if renpy.variant("pc"):
+            use signal_segments(_("Сторона отката"), 236, (
+                (_("Выкл."), Preference("rollback side", "disable")),
+                (_("Левая"), Preference("rollback side", "left")),
+                (_("Правая"), Preference("rollback side", "right")),
+            ))
 
-                    vbox:
-                        style_prefix "radio"
-                        label _("Режим экрана")
-                        textbutton _("Оконный") action Preference("display", "window")
-                        textbutton _("Полный") action Preference("display", "fullscreen")
+            use signal_segments(_("Сложность"), 236, (
+                (_("Лёгкая"), SetField(persistent, "game_difficulty", "easy")),
+                (_("Обычная"), SetField(persistent, "game_difficulty", "normal")),
+                (_("Сложная"), SetField(persistent, "game_difficulty", "hard")),
+            ))
 
-                vbox:
-                    style_prefix "radio"
-                    label _("Сторона отката")
-                    textbutton _("Отключено") action Preference("rollback side", "disable")
-                    textbutton _("Левая") action Preference("rollback side", "left")
-                    textbutton _("Правая") action Preference("rollback side", "right")
+            use signal_skip_options
 
-                vbox:
-                    style_prefix "check"
-                    label _("Пропуск")
-                    textbutton _("Всего текста") action Preference("skip", "toggle")
-                    textbutton _("После выборов") action Preference("after choices", "toggle")
-                    textbutton _("Переходов") action InvertSelected(Preference("transitions", "toggle"))
+        vbox:
+            pos (1036, 291)
+            spacing 15
 
-                ## Дополнительные vbox'ы типа "radio_pref" или "check_pref"
-                ## могут быть добавлены сюда для добавления новых настроек.
-
-            null height (4 * gui.pref_spacing)
-
-            hbox:
-                style_prefix "slider"
-                box_wrap True
-
-                vbox:
-
-                    label _("Скорость текста")
-
-                    bar value Preference("text speed")
-
-                    label _("Скорость авточтения")
-
-                    bar value Preference("auto-forward time")
-
-                vbox:
-
-                    if config.has_music:
-                        label _("Громкость музыки")
-
-                        hbox:
-                            bar value Preference("music volume")
-
-                    if config.has_sound:
-
-                        label _("Громкость звуков")
-
-                        hbox:
-                            bar value Preference("sound volume")
-
-                            if config.sample_sound:
-                                textbutton _("Тест") action Play("sound", config.sample_sound)
+            use signal_reading_options
+            use signal_audio_options
 
 
-                    if config.has_voice:
-                        label _("Громкость голоса")
-
-                        hbox:
-                            bar value Preference("voice volume")
-
-                            if config.sample_voice:
-                                textbutton _("Тест") action Play("voice", config.sample_voice)
-
-                    if config.has_music or config.has_sound or config.has_voice:
-                        null height gui.pref_spacing
-
-                        textbutton _("Без звука"):
-                            action Preference("all mute", "toggle")
-                            style "mute_all_button"
+screen signal_settings_page(title):
+    use signal_menu_page(title, (
+        (_("НАСТРОЙКИ"), ShowMenu("preferences")),
+        (_("ПОМОЩЬ"), ShowMenu("help")),
+        (_("ОБ ИГРЕ"), ShowMenu("about")),
+    ), tab_width=184):
+        transclude
 
 
-style pref_label is gui_label
-style pref_label_text is gui_label_text
-style pref_vbox is vbox
+screen signal_menu_page(title, tabs, tab_width=176):
 
-style radio_label is pref_label
-style radio_label_text is pref_label_text
-style radio_button is gui_button
-style radio_button_text is gui_button_text
-style radio_vbox is pref_vbox
+    if not main_menu:
+        add "menu_slide1"
 
-style check_label is pref_label
-style check_label_text is pref_label_text
-style check_button is gui_button
-style check_button_text is gui_button_text
-style check_vbox is pref_vbox
+    add "images/menu/menu_signal_overlay.png"
+    add Solid("#120e0e9c")
 
-style slider_label is pref_label
-style slider_label_text is pref_label_text
-style slider_slider is gui_slider
-style slider_button is gui_button
-style slider_button_text is gui_button_text
-style slider_pref_vbox is pref_vbox
+    text "[config.name!t]":
+        style "signal_pref_brand"
+        pos (70, 25)
 
-style mute_all_button is check_button
-style mute_all_button_text is check_button_text
+    add Solid("#b7a79788") xysize (278, 2) pos (404, 55)
+    add Solid("#b7a79788") xysize (388, 2) pos (1238, 55)
 
-style pref_label:
-    top_margin gui.pref_spacing
-    bottom_margin 3
+    hbox:
+        xalign 0.5
+        style_prefix "signal_tab"
 
-style pref_label_text:
-    yalign 1.0
+        for caption, action in tabs:
+            textbutton caption xsize tab_width action action
 
-style pref_vbox:
-    xsize 338
+    text "[[ NO SIGNAL ]":
+        style "signal_menu_status"
+        color "#d64a42"
+        pos (1870, 35)
+        xanchor 1.0
 
-style radio_vbox:
-    spacing gui.pref_button_spacing
+    add Solid("#f34238") xysize (18, 18) pos (128, 207)
 
-style radio_button:
-    properties gui.button_properties("radio_button")
-    foreground "gui/button/check_[prefix_]foreground.png"
+    text title:
+        style "signal_pref_heading"
+        pos (171, 177)
 
-style radio_button_text:
-    properties gui.button_text_properties("radio_button")
+    transclude
 
-style check_vbox:
-    spacing gui.pref_button_spacing
+    textbutton _("← Вернуться"):
+        style "signal_return_button"
+        pos (50, 991)
+        action Return()
 
-style check_button:
-    properties gui.button_properties("check_button")
-    foreground "gui/button/check_[prefix_]foreground.png"
+    if not main_menu:
+        hbox:
+            pos (352, 991)
+            spacing 16
+            style_prefix "signal_return"
 
-style check_button_text:
-    properties gui.button_text_properties("check_button")
+            if not renpy.get_screen("preferences"):
+                textbutton _("Настройки") action ShowMenu("preferences")
+            elif not _in_replay:
+                textbutton _("Сохранения") action ShowMenu("save")
 
-style slider_slider:
-    xsize 525
+            if _in_replay:
+                textbutton _("Главное меню") xsize 354 action Confirm(_("Вернуться к списку глав?"), EndReplay(confirm=False))
+            else:
+                textbutton _("Главное меню") action MainMenu(confirm=True)
 
-style slider_button:
-    properties gui.button_properties("slider_button")
+            textbutton _("Выход") xsize 164 action Quit(confirm=True)
+
+    if gui.show_name:
+        text "[config.version]":
+            style "signal_menu_version"
+            pos (1872, 1002)
+            xanchor 1.0
+
+    if main_menu:
+        key "game_menu" action ShowMenu("main_menu")
+    else:
+        key "game_menu" action Return()
+
+
+screen signal_pref_label(title):
+
+    hbox:
+        spacing 12
+
+        text "[[" style "signal_pref_bracket"
+        text title.upper() style "signal_pref_label"
+        text "]" style "signal_pref_bracket"
+
+
+screen signal_segments(title, width, choices):
+
+    vbox:
+        spacing 12
+
+        use signal_pref_label(title)
+
+        hbox:
+            xpos 6
+
+            for caption, setting in choices:
+                textbutton caption:
+                    style "signal_seg_button"
+                    xsize width
+                    action setting
+
+
+screen signal_skip_options():
+
+    vbox:
+        spacing 5
+
+        use signal_pref_label(_("Пропуск"))
+
+        textbutton _("Весь текст"):
+            style "signal_check_button"
+            action Preference("skip", "toggle")
+
+        textbutton _("После выборов"):
+            style "signal_check_button"
+            action Preference("after choices", "toggle")
+
+        textbutton _("Переходы"):
+            style "signal_check_button"
+            action InvertSelected(Preference("transitions", "toggle"))
+
+
+screen signal_reading_options():
+
+    vbox:
+        spacing 15
+
+        use signal_slider(_("Скорость текста"), Preference("text speed"))
+        use signal_slider(_("Авточтение"), Preference("auto-forward time"))
+
+
+screen signal_audio_options():
+
+    vbox:
+        spacing 15
+
+        if config.has_music:
+            use signal_slider(_("Музыка"), Preference("music volume"))
+
+        if config.has_sound:
+            use signal_slider(_("Звуки"), Preference("sound volume"), config.sample_sound, "sound")
+
+        if config.has_voice:
+            use signal_slider(_("Голос"), Preference("voice volume"), config.sample_voice, "voice")
+
+        if config.has_music or config.has_sound or config.has_voice:
+            textbutton _("Без звука"):
+                style "signal_check_button"
+                action Preference("all mute", "toggle")
+
+
+screen signal_slider(title, setting, sample=None, channel=None):
+
+    vbox:
+        spacing 9
+
+        use signal_pref_label(title)
+
+        hbox:
+            spacing 12
+            xpos 30
+
+            add signal_slider_bracket
+            add SignalPreferenceBar(value=setting, style="signal_bar", alt=title)
+            add signal_slider_bracket at signal_right_bracket
+
+            if sample:
+                textbutton _("Тест"):
+                    style "signal_return_button"
+                    xsize 118
+                    ysize 44
+                    action Play(channel, sample)
+
+
+transform signal_right_bracket:
+    xzoom -1.0
+
+
+init python:
+    def signal_page_link_style(target):
+        return style.signal_page_link
+
+    def signal_outline(fill, edge):
+        return Frame(Composite(
+            (6, 6),
+            (0, 0), Solid(edge, xysize=(6, 2)),
+            (0, 4), Solid(edge, xysize=(6, 2)),
+            (0, 2), Solid(edge, xysize=(2, 2)),
+            (4, 2), Solid(edge, xysize=(2, 2)),
+            (2, 2), Solid(fill, xysize=(2, 2))
+        ), 2, 2)
+
+    class SignalPreferenceBar(renpy.display.behavior.Bar):
+        lit = Solid("#be3b31", xysize=(16, 16))
+        unlit = Solid("#514742", xysize=(16, 16))
+        hover_lit = Solid("#ed5145", xysize=(16, 16))
+        hover_unlit = Solid("#675a52", xysize=(16, 16))
+
+        def render(self, width, height, st, at):
+            track = super().render(width, height, st, at)
+            adjustment = self.adjustment
+            count = 32
+            filled = int(count * adjustment.value / adjustment.range + 0.5) if adjustment.range else 0
+            focused = self.is_focused()
+            lit = renpy.render(self.hover_lit if focused else self.lit, 16, 16, st, at)
+            unlit = renpy.render(self.hover_unlit if focused else self.unlit, 16, 16, st, at)
+            for index in range(count):
+                track.blit(lit if index < filled else unlit, (index * 20 + 2, 14))
+            return track
+
+
+define signal_slider_bracket = Composite(
+    (9, 44),
+    (0, 3), Solid("#c8b7a4", xysize=(2, 38)),
+    (0, 3), Solid("#c8b7a4", xysize=(9, 2)),
+    (0, 39), Solid("#c8b7a4", xysize=(9, 2))
+)
+
+define signal_check_outline = signal_outline("#1610108c", "#c8b7a4")
+
+style signal_pref_brand is default:
+    font "fonts/JetBrainsMono-Bold.ttf"
+    size 37
+    color "#ead1ba"
+
+style signal_page_text is signal_pref_label:
+    size 28
+    kerning 0
+    line_spacing 5
+    hyperlink_functions (signal_page_link_style, hyperlink_function, None, hyperlink_sensitive)
+
+style signal_page_link is hyperlink_text:
+    color "#ff6559"
+    hover_color "#ffd1bd"
+
+style signal_page_vscrollbar is gui_vscrollbar:
+    xsize 8
+    base_bar Solid("#514742")
+    thumb Solid("#be3b31")
+    hover_thumb Solid("#ed5145")
+    unscrollable "hide"
+
+style signal_pref_heading is signal_pref_brand:
+    size 57
+
+style signal_pref_label is default:
+    font "fonts/JetBrainsMono-Regular.ttf"
+    color "#ead1ba"
+    size 27
+    kerning 2
+
+style signal_pref_bracket is signal_pref_label:
+    color "#e34a40"
+
+style signal_tab_button is button:
+    xysize (176, 90)
+    padding (0, 0)
+    background None
+    hover_background Solid("#ef4b421a")
+    selected_foreground Transform(Composite(
+        (106, 13),
+        (0, 6), Solid("#b94037", xysize=(106, 2)),
+        (47, 0), Solid("#fd463b", xysize=(12, 12))
+    ), xalign=0.5, yalign=1.0)
+
+style signal_tab_button_text is signal_pref_label:
+    align (0.5, 0.46)
+    size 34
+    kerning 0
+    idle_color "#a8998b"
+    selected_color "#f3dec9"
+    hover_color "#f3dec9"
+
+style signal_seg_button is button:
+    ysize 58
+    padding (0, 0)
+    background signal_outline("#161111bb", "#b4a191c9")
+    hover_background signal_outline("#342221db", "#c8b7a4")
+    selected_background signal_outline("#742821df", "#e7b0a5")
+    selected_hover_background signal_outline("#87312aee", "#ebbaaf")
+
+style signal_seg_button_text is signal_pref_label:
+    align (0.5, 0.5)
+    size 31
+    kerning 1
+    hover_color "#fff1df"
+
+style signal_check_button is button:
+    xsize 480
+    ysize 40
+    padding (86, 0, 0, 0)
+    background None
+    foreground Transform(signal_check_outline, xysize=(35, 30), xpos=21, yalign=0.5)
+    selected_foreground Composite(
+        (480, 40),
+        (21, 5), Transform(signal_check_outline, xysize=(35, 30)),
+        (29, 12), Solid("#ed473d", xysize=(19, 16))
+    )
+
+style signal_check_button_text is signal_pref_label:
     yalign 0.5
-    left_margin 15
+    size 30
+    kerning 1
+    hover_color "#ff6559"
 
-style slider_button_text:
-    properties gui.button_text_properties("slider_button")
+style signal_bar is slider:
+    xysize (640, 44)
+    bar_resizing True
+    left_bar None
+    right_bar None
+    thumb None
+    thumb_shadow None
+    left_gutter 0
+    right_gutter 0
 
-style slider_vbox:
-    xsize 675
+style signal_return_button is button:
+    xysize (286, 58)
+    padding (0, 0)
+    background signal_outline("#161111c9", "#c8b7a4")
+    hover_background signal_outline("#672620df", "#e7b0a5")
+
+style signal_return_button_text is signal_pref_label:
+    align (0.5, 0.5)
+    size 30
+    kerning 1
+    hover_color "#fff1df"
+
 
 
 ## Экран истории ###############################################################
 ##
-## Этот экран показывает игроку историю диалогов. Хотя в этом экране нет ничего
-## особенного, он имеет доступ к истории диалогов, хранимом в _history_list.
+## Этот экран показывает игроку историю диалогов.
 ##
 ## https://www.renpy.org/doc/html/history.html
 
 screen history():
 
     tag menu
-
-    ## Избегайте предсказывания этого экрана, так как он может быть очень
-    ## массивным.
     predict False
 
-    use game_menu(_("История"), scroll=("vpgrid" if gui.history_height else "viewport"), yinitial=1.0):
+    use game_menu(_("История"), scroll="viewport", yinitial=1.0):
+        vbox:
+            xsize 1152
+            spacing 18
 
-        style_prefix "history"
+            for h in _history_list:
+                frame:
+                    style "signal_history_entry"
 
-        for h in _history_list:
+                    vbox:
+                        spacing 8
 
-            window:
+                        if h.who:
+                            text h.who:
+                                style "signal_history_name"
+                                color h.who_args.get("color", "#ff6559")
 
-                ## Это всё правильно уравняет, если history_height будет
-                ## установлен на None.
-                has fixed:
-                    yfit True
+                        $ what = renpy.filter_text_tags(h.what, allow=gui.history_allow_tags)
+                        text what style "signal_page_text"
 
-                if h.who:
+            if not _history_list:
+                text _("История диалогов пуста.") style "signal_file_empty"
 
-                    label h.who:
-                        style "history_name"
-
-                        ## Берёт цвет из who параметра персонажа, если он
-                        ## установлен.
-                        if "color" in h.who_args:
-                            text_color h.who_args["color"]
-
-                $ what = renpy.filter_text_tags(h.what, allow=gui.history_allow_tags)
-                text what
-
-        if not _history_list:
-            label _("История диалогов пуста.")
-
-
-## Это определяет, какие теги могут отображаться на экране истории.
 
 define gui.history_allow_tags = set()
 
 
-style history_window is empty
-
-style history_name is gui_label
-style history_name_text is gui_label_text
-style history_text is gui_text
-
-style history_text is gui_text
-
-style history_label is gui_label
-style history_label_text is gui_label_text
-
-style history_window:
+style signal_history_entry is empty:
     xfill True
-    ysize gui.history_height
+    padding (24, 18)
+    background signal_outline("#171110bb", "#b4a19159")
 
-style history_name:
-    xpos gui.history_name_xpos
-    xanchor gui.history_name_xalign
-    ypos gui.history_name_ypos
-    xsize gui.history_name_width
-
-style history_name_text:
-    min_width gui.history_name_width
-    text_align gui.history_name_xalign
-
-style history_text:
-    xpos gui.history_text_xpos
-    ypos gui.history_text_ypos
-    xanchor gui.history_text_xalign
-    xsize gui.history_text_width
-    min_width gui.history_text_width
-    text_align gui.history_text_xalign
-    layout ("subtitle" if gui.history_text_xalign else "tex")
-
-style history_label:
-    xfill True
-
-style history_label_text:
-    xalign 0.5
+style signal_history_name is signal_page_text:
+    font "fonts/JetBrainsMono-Bold.ttf"
+    size 25
 
 
 ## Экран помощи ################################################################
-##
-## Экран, дающий информацию о клавишах управления. Он использует другие экраны
-## (keyboard_help, mouse_help, и gamepad_help), чтобы показывать актуальную
-## помощь.
 
 screen help():
 
     tag menu
 
-    use game_menu(_("Помощь")):
-
-        vbox:
-            xfill True
-            yfill True
-            text "Не ищи помощи :)":
-                text_align 0.5
-                xalign 0.5
-                size 40
-                color "#ff453a"
-            
-
-
-
-
-
-style help_button is gui_button
-style help_button_text is gui_button_text
-style help_label is gui_label
-style help_label_text is gui_label_text
-style help_text is gui_text
-
-style help_button:
-    properties gui.button_properties("help_button")
-    xmargin 12
-
-style help_button_text:
-    properties gui.button_text_properties("help_button")
-
-style help_label:
-    xsize 375
-    right_padding 30
-
-style help_label_text:
-    size gui.text_size
-    xalign 1.0
-    text_align 1.0
-
+    use signal_settings_page(_("Помощь")):
+        text _("Не ищи помощи :)"):
+            style "signal_page_text"
+            color "#ff514a"
+            size 40
+            pos (168, 291)
 
 
 ################################################################################
@@ -1421,59 +1526,78 @@ style help_label_text:
 ## https://www.renpy.org/doc/html/screen_special.html#confirm
 
 screen confirm(message, yes_action, no_action):
-
+    
     ## Гарантирует, что другие экраны будут недоступны, пока показан этот экран.
     modal True
-
     zorder 200
 
     style_prefix "confirm"
 
-    add "gui/overlay/confirm.png"
+    $ prompt = renpy.translate_string(message)
+    $ detail = None
+
+    if "\n" in prompt and message == layout.MAIN_MENU:
+        $ prompt, detail = prompt.split("\n", 1)
+    elif "\n" in prompt and message == layout.LOADING:
+        $ detail, prompt = prompt.split("\n", 1)
+
+    add Solid("#0b090bb8")
 
     frame:
 
         vbox:
-            xalign .5
-            yalign .5
-            spacing 45
-
-            label _(message):
-                style "confirm_prompt"
-                xalign 0.5
+            xfill True
+            spacing 28
 
             hbox:
                 xalign 0.5
-                spacing 150
+                use signal_pref_label(_("Подтверждение"))
+
+            add Solid("#b7a79768") xysize (900, 1)
+
+            vbox:
+                xfill True
+                spacing 12
+
+                text prompt style "confirm_prompt_text"
+
+                if detail:
+                    text detail style "confirm_detail_text"
+
+            hbox:
+                xalign 0.5
+                spacing 16
 
                 textbutton _("Да") action yes_action
-                textbutton _("Нет") action no_action
-
+                textbutton _("Нет") action no_action default_focus True
+    
     ## Правый клик и esc, как ответ "Нет".
     key "game_menu" action no_action
 
 
-style confirm_frame is gui_frame
-style confirm_prompt is gui_prompt
-style confirm_prompt_text is gui_prompt_text
-style confirm_button is gui_medium_button
-style confirm_button_text is gui_medium_button_text
+style confirm_frame is empty:
+    background signal_outline("#181110f7", "#b59f8b")
+    xsize 980
+    padding (40, 34)
+    align (0.5, 0.5)
 
-style confirm_frame:
-    background Frame([ "gui/confirm_frame.png", "gui/frame.png"], gui.confirm_frame_borders, tile=gui.frame_tile)
-    padding gui.confirm_frame_borders.padding
-    xalign .5
-    yalign .5
-
-style confirm_prompt_text:
+style confirm_prompt_text is signal_pref_label:
+    xalign 0.5
     text_align 0.5
-    layout "subtitle"
+    xmaximum 900
+    size 27
+    kerning 0
+    line_spacing 4
+    layout "tex"
 
-style confirm_button:
-    properties gui.button_properties("confirm_button")
+style confirm_detail_text is confirm_prompt_text:
+    color "#b59a87"
+    size 23
 
-style confirm_button_text:
-    properties gui.button_text_properties("confirm_button")
+style confirm_button is signal_return_button:
+    xysize (190, 60)
+
+style confirm_button_text is signal_return_button_text
 
 
 ## Экран индикатора пропуска ###################################################
@@ -1555,6 +1679,41 @@ transform notify_appear:
         linear .25 alpha 1.0
     on hide:
         linear .5 alpha 0.0
+
+
+init python:
+    def show_autosave_indicator():
+        if main_menu or _in_replay:
+            return
+
+        renpy.hide_screen("autosave_indicator")
+        renpy.show_screen("autosave_indicator")
+        renpy.restart_interaction()
+
+    def notify_autosave_written(slotname):
+        if slotname == "_auto" or slotname.startswith("auto-"):
+            renpy.invoke_in_main_thread(show_autosave_indicator)
+
+    config.save_callbacks.append(notify_autosave_written)
+
+
+screen autosave_indicator():
+    zorder 110
+
+    frame at notify_appear:
+        xalign 1.0
+        xoffset -48
+        ypos 64
+        background signal_outline("#161111e6", "#b4a191a4")
+        padding (18, 12)
+
+        hbox:
+            spacing 14
+
+            add Solid("#ff453a") xysize (10, 10) yalign 0.5
+            text _("Автосохранение") style "signal_file_label" yalign 0.5
+
+    timer 2.0 action Hide("autosave_indicator")
 
 
 style notify_frame is empty
@@ -1720,14 +1879,6 @@ style window:
     variant "small"
     background "gui/phone/textbox.png"
 
-style radio_button:
-    variant "small"
-    foreground "gui/phone/button/check_[prefix_]foreground.png"
-
-style check_button:
-    variant "small"
-    foreground "gui/phone/button/check_[prefix_]foreground.png"
-
 style nvl_window:
     variant "small"
     background "gui/phone/nvl.png"
@@ -1747,10 +1898,6 @@ style game_menu_navigation_frame:
 style game_menu_content_frame:
     variant "small"
     top_margin 0
-
-style pref_vbox:
-    variant "small"
-    xsize 600
 
 style bar:
     variant "small"
@@ -1787,14 +1934,6 @@ style vslider:
     xsize gui.slider_size
     base_bar Frame("gui/phone/slider/vertical_[prefix_]bar.png", gui.vslider_borders, tile=gui.slider_tile)
     thumb "gui/phone/slider/vertical_[prefix_]thumb.png"
-
-style slider_pref_vbox:
-    variant "small"
-    xsize None
-
-style slider_pref_slider:
-    variant "small"
-    xsize 900
 
 style main_menu_nav_button_text:
     font "fonts/JetBrainsMono-Regular.ttf"

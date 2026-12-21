@@ -64,6 +64,10 @@ transform pulse:
 
 
 label start:
+    jump chapter_1
+
+label chapter_1:
+    call chapter_intro(1) from chapter_1_intro_done
     play music "<volume 0.5>sounds/music/Cruising.mp3" fadein 1.5 fadeout 1.5
 
     "Автобус мирно качается.{w=0.3} Внутри люди набиты как шпроты в банке."
@@ -338,7 +342,7 @@ label start:
     "Саша врезается в неё, пытается дернуть на себя, пока его кто-то не хватает за плечи своими огромными ладонями, сжимая словно тиски. {w=0.2}Боль пронизывает плечи и Саша шипит, резко поворачивая голову и видит другое нечто."
     
     show comutator with Dissolve(0.6)
-
+    $ renpy.force_autosave(take_screenshot=True, block=True)
     "Тело человеческое, так ещё и накаченное, но голова коммутатор, Саша даже успевает рассмотреть что это чертово cisco!"
     
     play sound "<volume 1.5>sounds/punch.mp3"
@@ -350,15 +354,16 @@ label start:
 
     window hide
 
-    call screen minigame(phrases=phrases) with dissolve
+    call screen minigame(
+        phrases=phrases,
+        difficulty={"easy": 0.009, "hard": 0.016}.get(persistent.game_difficulty, 0.012)
+    ) with dissolve
 
     window show
     
     if _return == "lose":
 
         "В ладонях существа хрустит шея. {w=0.2}В глазах все темнеет. {w=0.2}Тело со шлепком падает на пол и не встает."
-        
-        scene main_menu
     else:
         scene black
         $ renpy.pause(1.0, hard=True)
@@ -369,4 +374,7 @@ label start:
 
         "Вдали слышится как хрустит стекло и бьются колесики об кафель. {w=0.2}А на лестничном пролете, слышно как Саша скрипит подошвой кроссовок, перепрыгивая ступень за ступенью, поднимаясь выше и выше..."
         
-        call screen to_be_continued 
+        call screen to_be_continued
+
+    $ renpy.end_replay()
+    return
