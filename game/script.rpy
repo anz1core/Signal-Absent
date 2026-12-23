@@ -360,6 +360,7 @@ label chapter_1:
     window hide
 
     call screen minigame(
+        time_limit={"easy" : 12.0, "hard" : 8.0}.get(persistent.game_difficulty, 10.0),
         phrases=phrases,
         difficulty={"easy": 0.009, "hard": 0.016}.get(persistent.game_difficulty, 0.012)
     ) with dissolve

@@ -208,7 +208,7 @@ transform keycap_pulse:
     linear 0.25 zoom 1.0
     repeat
 
-screen minigame(time_limit=8.0, difficulty=difficulty, gain=0.065, phrases=phrases):
+screen minigame(time_limit=time_limit, difficulty=difficulty, gain=0.065, phrases=phrases):
     modal True
     zorder 200
 
@@ -669,6 +669,12 @@ transform title_glitch:
     pause 4.64
     repeat
 
+style warning_text is settings_label:
+    text_align 0.5
+    kerning 0
+    line_spacing 5
+    xalign 0.5
+
 screen content_warning():
     modal True
 
@@ -676,7 +682,7 @@ screen content_warning():
 
     vbox:
         align (0.5, 0.5)
-        xsize 1380
+        xsize 1280
         spacing 50
 
         text _("ДИСКЛЕЙМЕР"):
@@ -686,13 +692,13 @@ screen content_warning():
             color "#ff514a"
 
         text _("Далее следует художественный текст! История содержит элементы хоррора, тревожные образы и сцены преследования. Если подобный контент вам неприятен — пожалуйста, воздержитесь от игры."):
-            style "menu_content_text"
+            style "warning_text"
 
         text _("Данное произведение не несет в себе цели кого-либо оскорбить или задеть. Все места и персонажи выдуманы, все совпадения случайны. Мнение высказанное персонажами НЕ является мнением создателей."):
-            style "menu_content_text"
+            style "warning_text"
 
         text _("Просьба не отчислять нас, если что-то не понравилось в тексте :("):
-            style "menu_content_text"
+            style "warning_text"
 
         textbutton _("Продолжить"):
             style "back_button"
