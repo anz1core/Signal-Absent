@@ -1,5 +1,8 @@
 default sanity = 0 # Счетчик рассудка - будет изменяться по мере игры. Влияет на некоторые решения и выборы в дальнейшем
 
+init python:
+    renpy.music.register_channel("silence", mixer="sfx")
+
 # Определение персонажей игры.
 define sasha = Character('Саша:', kind=nvl, who_color="#008000", what_color="#f0f8ff", who_size=30, what_size=22, what_xpos=230)
 define msg = Character("Сострадальцы:", kind=nvl, who_color="#ff6347", what_color="#f0f8ff", who_size=30, what_size=22)
@@ -35,6 +38,7 @@ image botat = Transform("images/sprites/enemies/sereja_botat.png", zoom=0.27, yo
 image enter = Transform("images/backgrounds/college/first_floor/enter.png", xysize=(1920, 1080))
 image comutator = Transform("images/sprites/enemies/komutator_man.png", zoom=0.47)
 image gasp = Transform("images/illustrations/scene_of_gasp.png", zoom=0.48)
+image corridor = Transform("images/backgrounds/college/first_floor/corridor.png", xysize=(1920, 1080))
 
 transform lamp_blink: # Свет
     linear 0.04 matrixcolor BrightnessMatrix(-0.75)
@@ -139,8 +143,12 @@ label chapter_1:
 
     scene academic_department with Dissolve(0.6)
 
-    "Наконец, дойдя до кабинета учебной части, он дёрнул ручку — дверь не открылась. {w=0.2}Ещё раз — тот же результат."
+    "Наконец, дойдя до кабинета учебной части, он дёрнул ручку — дверь не открылась. {nw}"
+
+    play sound "sounds/door01.mp3"
+    extend "{w=0.2}Ещё раз — тот же результат."
     scene academic_department_open
+    play sound "sounds/door02.mp3"
     extend " С третьего раза получилось, и она со скрипом открылась."
     show Sasha_norm at left with Dissolve(0.6)
 
@@ -176,7 +184,7 @@ label chapter_1:
     show Sasha_hmm:
         xalign 1.0
         ease 2.5 xalign 0.0
-    $ renpy.pause(2.5, hard=True) # Хард-пауза для нормального отображения анимаций
+    $ renpy.pause(0.7, hard=True) # Хард-пауза для нормального отображения анимаций
 
     "Может, написать ребятам и свалить?"
     s "{i}Да не, я же пообещал, что приду{/i}"
@@ -210,16 +218,18 @@ label chapter_1:
     "И Все потухло."
     hide dark_Sasha_hmm
     show dark_terror_scared at left, shake
-    play music "<volume 3.0>sounds/heartbeat.mp3"
+    play music "<volume 7.0>sounds/heartbeat.mp3" fadein 1.5 fadeout 1.5
 
     "От страха Саша прижался к зеркалу. {w=0.2}Стало настолько темно, что не было видно даже очертаний рук; {w=0.2}к тому же запах никуда не пропал. {w=0.2}Почему сюда не попадает дневной свет из окон?"
     
+    play sound "sounds/lamp_off.mp3"
     scene holl
     show Sasha_terror at left
     stop music fadeout 1.5
 
     "В следующий момент включился свет, звуки человеческой деятельности и пропал запах. {w=0.2}Саша посмотрел на окна и за стеклом выросла стена. {w=0.2}Или картинка настолько сильно размылась?"
     
+    play music "sounds/breathe.mp3"
     hide Sasha_terror
     show sasha_scared at left
 
@@ -243,9 +253,22 @@ label chapter_1:
     show Sasha_terror at left
 
     s "Это что за картофелина?"
+    scene corridor
+    show botat:
+        zoom 0.18
+        anchor(0.5, 1.0)
+        pos(0.49, 0.54)
+    
+    play sound "<volume 3.0>sounds/rolling_in_cab.mp3" loop
     "На том самом зелёном офисном стуле из 103 кабинета восседало оно. {w=0.2}Масса похожая формой на геоид, который постоянно плывет своими неровностями, а из его ямок торчат камеры, а из них еще, и так до того, пока не сольются."
     "Оно продолжало стукаться колесиками по неровностям кафеля, двигало камерами, искало и издавала еле слышимый звуки, будто что-то копается в живом."
+    stop sound fadeout 1.5
     "Существо нашло и направило все камеры на единственного человека в этом коридоре."
+    
+    scene holl
+    show Sasha_terror at left
+    with Dissolve(0.6)
+
     "Нечто стало приближаться, громко разнесся звук удара колесиков об кафель."
     stop sound fadeout 1.5
     "Ни секунды раздумывая, Саша побежал в противоположную сторону. {w=0.2}Штука становилась все ближе. {w=0.2}Колесики стучали ближе и ближе."
@@ -276,7 +299,6 @@ label chapter_1:
         $ renpy.pause(0.2, hard=True)
         scene black
         $ renpy.pause(2.0, hard=True)
-        play music "sounds/music/Uneasiness.mp3" fadein 2.0 fadeout 0.5
         scene academic_department with Dissolve(0.6)
         show sasha_scared at left with Dissolve(0.6)
 
@@ -298,9 +320,10 @@ label chapter_1:
             linear 0.5  xalign 2.0
         stop sound fadeout 1.0
         "«Это» пролетает мимо. {w=0.2}Он громко дышит, пытаясь успокоится. {w=0.2}В конце коридора разбиваются стекла кабинета студии «Монитор» и «это» затихает."
-
+    stop music fadeout 1.5
     "Саша выглядывает в коридор и видит лишь разбитые стекла. Он ждет ещё минуту на случай, если штука вновь выскочит. Но она не приходит. {w=0.2}Сейчас к нему наиболее безопасное и близкое место – кабинет учебной части, так что он туда и направляется."
     
+    play silence "<volume 2.0>sounds/lamps_bzz.mp3" loop fadein 1.5
     if _return == "around":
         scene academic_department_open with Dissolve(0.6)
         show sasha_scared:
@@ -324,33 +347,42 @@ label chapter_1:
     "Сообщение не доходит. {w=0.2}Саша проверяет подключение и его нет. {w=0.2}Как и мобильного интернета."
     "«Спасибо, некий мистер» мелькает в мыслях и сразу в голове всплывает другая идея."
     
-    stop music fadeout 1.5
-    
+    play sound "sounds/sfx_call.mp3" loop fadeout 1.5
     "Он набирает в 112, по факту это же покушение на его жизнь! {w=0.2}Раз гудок. {w=0.2}Второй. {w=0.2}Поднимают трубку."
-    
-    play sound "sounds/ad.mp3" fadein 1.5
+
+    stop sound
+    play music "sounds/call.mp3" fadein 1.0 fadeout 1.5
     
     "И он слышит нечто схожее на завывание из ада, сирену, сообщения с того света и попытки подключения астрального скайпа. {w=0.2}Неописуемая ересь. {w=0.2}Кажется, в моменте Саша даже уверовал в Бога, хотя больше вопрос какого черта это звучит при звонке в 112?!"
    
-    stop sound fadeout 1.5
+    stop music fadeout 1.5
 
+    play silence "sounds/lamps_bzz.mp3" loop fadein 1.0
     "Скинув трубку, он решил, что пошло-ка оно все и пусть эти ереси сами к нему приходят. {w=0.2}Посидит в теплом, уютном Ростиксе и поест. {w=0.2}Да, такой стресс стоит вкусно заесть."
     "Вновь выглянув в коридор, Сашу встречает лишь такой же гул ламп, сырость коридора и сумрачный, на грани темноты, кабинет студии «Монитор». {w=0.2}В остальном это мертвая тишина."
     
     scene holl with dissolve
 
-    "Немного прождав, Саша проходит к выходу на цоколь и слышит как падает кусочек стекла на пол и шумно разбивается. {w=0.2}Сердце уходит в пятки и он срывается на бег прямо на лестнице."
-    
+    play sound "sounds/glass.mp3"
+    "Немного прождав, Саша проходит к выходу на цоколь и слышит как падает кусочек стекла на пол и шумно разбивается. {nw}"
+    play sound "sounds/running.mp3"
+    extend "{w=0.2}Сердце уходит в пятки и он срывается на бег прямо на лестнице."
+
     scene enter with dissolve
+    $ renpy.pause(0.7, hard=True)
+    stop sound
+    stop silence fadeout 1.0
 
     "Гардероб, куртка и плевать на номерок, дверь на выход."
     "Саша врезается в неё, пытается дернуть на себя, пока его кто-то не хватает за плечи своими огромными ладонями, сжимая словно тиски. {w=0.2}Боль пронизывает плечи и Саша шипит, резко поворачивая голову и видит другое нечто."
     
+    play music "<from 256 to 330>sounds/music/Harbinger.mp3" fadein 1.0 fadeout 1.0
     show comutator with Dissolve(0.6)
     $ renpy.force_autosave(take_screenshot=True, block=True)
     "Тело человеческое, так ещё и накаченное, но голова коммутатор, Саша даже успевает рассмотреть что это чертово cisco!"
     
     play sound "<volume 1.5>sounds/punch.mp3"
+    play music "<from 339 to 358>sounds/music/Harbinger.mp3"
     scene black
     show gasp at pulse, center
 
@@ -365,18 +397,23 @@ label chapter_1:
         difficulty={"easy": 0.009, "hard": 0.016}.get(persistent.game_difficulty, 0.012)
     ) with dissolve
 
+    scene black
     window show
     
     if _return == "lose":
-
+        $ renpy.pause(1.0, hard=True)
+        stop music fadeout 2.0
+        scene black
         "В ладонях существа хрустит шея. {w=0.2}В глазах все темнеет. {w=0.2}Тело со шлепком падает на пол и не встает."
     else:
         scene black
         $ renpy.pause(1.0, hard=True)
+        stop music fadeout 2.0
 
         "Повоевав с гибридом и выпутавшись из его рук Саша прыжками по ступенькам возвращается на первый этаж. {w=0.2}Чуть ли не падая поворачивает налево, хватается за угол стены и запрыгивает на следующие ступени. {w=0.2}Ему нужно на четвертый этаж, к ребятам, в безопасность, узнать что тут происходит."
         
         scene holl with dissolve
+        play music "<from 22>sounds/music/Impure Spectrum.mp3" fadein 1.0 fadeout 2.0 volume 0.5
 
         "Вдали слышится как хрустит стекло и бьются колесики об кафель. {w=0.2}А на лестничном пролете, слышно как Саша скрипит подошвой кроссовок, перепрыгивая ступень за ступенью, поднимаясь выше и выше..."
         

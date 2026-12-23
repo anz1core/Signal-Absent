@@ -7,6 +7,7 @@ define config.no_replay_seen = True
 default persistent.chapter_checkpoints = {}
 
 label chapter_intro(number):
+    stop music fadeout 1.5
     if not _in_replay and number not in persistent.chapter_checkpoints:
         $ persistent.chapter_checkpoints[number] = {"sanity": sanity}
         $ renpy.save_persistent()

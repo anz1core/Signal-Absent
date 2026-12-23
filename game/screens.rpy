@@ -771,7 +771,7 @@ style main_actions_button is button:
     background None
     hover_foreground Composite(
         (340, 78),
-        (0, 23), Text("►", font="DejaVuSans.ttf", size=28, color="#f24239"),
+        (0, 23), Text("►", font="DejaVuSans.ttf", size=33, color="#f24239"),
         (32, 77), Solid("#e53f38", xsize=220, ysize=1)
     )
 
@@ -891,7 +891,7 @@ screen about():
                 xmaximum 1280
                 spacing 24
 
-                text "[config.name!t]" style "game_name"
+                text "[config.name!t] ([config.version])" style "game_name"
 
                 if gui.about:
                     text "[gui.about!t]" style "menu_content_text"
@@ -900,6 +900,7 @@ screen about():
                     style "menu_content_text"
 
                 text "[renpy.license!t]" style "menu_content_text"
+                text """Музыкальные композиции, используемые в игре «Signal Absent», принадлежат их авторам и правообладателям. Игра не заявляет прав на эти композиции. Если вы являетесь правообладателем и считаете, что ваша композиция использована неправомерно, пожалуйста, свяжитесь с авторами — мы удалим или заменим её.""" style "menu_content_text"
 
 
 define gui.about = ""
@@ -1218,7 +1219,8 @@ screen menu_page(title, tabs, tab_width=176):
             if _in_replay:
                 textbutton _("Главное меню") xsize 354 action Confirm(_("Вернуться к списку глав?"), EndReplay(confirm=False))
             else:
-                textbutton _("Главное меню") action MainMenu(confirm=True)
+                textbutton _("Главное меню"):
+                    action Confirm(_("Сохранить игру и вернуться в главное меню?"), Show("saving_before_main_menu"))
 
             textbutton _("Выход") xsize 164 action Quit(confirm=True)
 
@@ -1732,6 +1734,17 @@ init python:
             renpy.invoke_in_main_thread(show_autosave_indicator)
 
     config.save_callbacks.append(notify_autosave_written)
+
+
+screen saving_before_main_menu():
+    modal True
+    zorder 200
+
+    add Solid("#0009")
+    text _("Автосохранение…") style "entry_label" align (0.5, 0.5)
+
+    key "game_menu" action NullAction()
+    timer 0.1 repeat True action Function(run_autosaves.save_and_return_to_main_menu)
 
 
 screen autosave_indicator():
