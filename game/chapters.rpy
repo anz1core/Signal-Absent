@@ -55,14 +55,14 @@ screen chapter_title_contents(number, title, tint=None):
         spacing 20
 
         text _("Глава [number]"):
-            style "signal_menu_status"
+            style "menu_status"
             xalign 0.5
             size (28 if title else 64)
             color (tint or "#d45b54")
 
         if title:
             text title:
-                style "signal_menu_title"
+                style "game_title"
                 xalign 0.5
                 text_align 0.5
                 xmaximum 1500
@@ -112,7 +112,7 @@ screen chapter_title_card(number):
 screen chapters():
     tag menu
 
-    use signal_menu_page(_("Главы"), ()):
+    use menu_page(_("Главы"), ()):
         vbox:
             pos (171, 275)
             spacing 16
@@ -126,7 +126,7 @@ screen chapters():
                 $ title = chapter_titles.get(number)
 
                 button:
-                    style "signal_file_card"
+                    style "entry_card"
                     xysize (960, 102)
                     action Replay(entry, scope=checkpoint or {}, locked=not unlocked)
 
@@ -136,14 +136,14 @@ screen chapters():
                         spacing 28
 
                         text _("Глава [number]"):
-                            style "signal_file_label"
+                            style "entry_label"
                             color ("#ead1ba" if unlocked else "#a89285")
 
                         if in_development:
                             text _("В разработке"):
-                                style "signal_file_meta"
+                                style "entry_details"
                                 color "#ce9275"
                         elif unlocked and title:
-                            text title style "signal_file_label"
+                            text title style "entry_label"
                         elif not unlocked:
-                            text _("Закрыта") style "signal_file_meta"
+                            text _("Закрыта") style "entry_details"

@@ -347,9 +347,9 @@ image main_menu_slideshow:
     repeat
 
 init python:
-    config.always_shown_screens.append("signal_menu_background")
+    config.always_shown_screens.append("menu_background")
 
-screen signal_menu_background():
+screen menu_background():
     zorder -10
 
     if main_menu:
@@ -620,13 +620,13 @@ screen navigation():
             textbutton _("Помощь") action ShowMenu("help")
 
 
-style navigation_button is signal_return_button:
+style navigation_button is back_button:
     xysize (310, 62)
     padding (22, 0)
     background None
-    selected_background signal_outline("#602721d9", "#c86b60")
+    selected_background outlined_box("#602721d9", "#c86b60")
 
-style navigation_button_text is signal_return_button_text:
+style navigation_button_text is back_button_text:
     align (0.0, 0.5)
 
 
@@ -636,7 +636,7 @@ style navigation_button_text is signal_return_button_text:
 ##
 ## https://www.renpy.org/doc/html/screen_special.html#main-menu
 
-transform signal_menu_edge_glitch:
+transform menu_edge_glitch:
     alpha 0.65
     xoffset 0
     pause 2.8
@@ -654,7 +654,7 @@ transform signal_menu_edge_glitch:
     pause 4.4
     repeat
 
-transform signal_menu_title_glitch:
+transform title_glitch:
     crop (0, 54, 960, 5)
     ypos 268
     xpos 106
@@ -669,30 +669,61 @@ transform signal_menu_title_glitch:
     pause 4.64
     repeat
 
+screen content_warning():
+    modal True
+
+    add Solid("#0a0a0c")
+
+    vbox:
+        align (0.5, 0.5)
+        xsize 1380
+        spacing 50
+
+        text _("ДИСКЛЕЙМЕР"):
+            style "game_title"
+            xalign 0.5
+            size 54
+            color "#ff514a"
+
+        text _("Далее следует художественный текст! История содержит элементы хоррора, тревожные образы и сцены преследования. Если подобный контент вам неприятен — пожалуйста, воздержитесь от игры."):
+            style "menu_content_text"
+
+        text _("Данное произведение не несет в себе цели кого-либо оскорбить или задеть. Все места и персонажи выдуманы, все совпадения случайны. Мнение высказанное персонажами НЕ является мнением создателей."):
+            style "menu_content_text"
+
+        text _("Просьба не отчислять нас, если что-то не понравилось в тексте :("):
+            style "menu_content_text"
+
+        textbutton _("Продолжить"):
+            style "back_button"
+            xalign 0.5
+            action Return()
+
+
 screen main_menu():
 
     ## Этот тег гарантирует, что любой другой экран с тем же тегом будет
     ## заменять этот.
     tag menu
 
-    default title = Text(renpy.translate_string(config.name), style="signal_menu_title", substitute=False)
+    default title = Text(renpy.translate_string(config.name), style="game_title", substitute=False)
 
     on "show" action Play("music", "sounds/music/Inquiry.mp3", fadein=2.5, if_changed=True)
 
     add "images/menu/menu_signal_overlay.png"
-    add "images/menu/menu_signal_streaks.png" at signal_menu_edge_glitch
+    add "images/menu/menu_signal_streaks.png" at menu_edge_glitch
 
     if gui.show_name:
         text "[[ NO SIGNAL ]":
-            style "signal_menu_status"
+            style "menu_status"
             pos (98, 171)
 
         add Crop((0, 0, 960, 54), title) pos (98, 214)
-        add signal_menu_title_glitch(title)
+        add title_glitch(title)
         add Crop((0, 59, 960, 61), title) pos (98, 273)
 
     vbox:
-        style_prefix "signal_menu"
+        style_prefix "main_actions"
         pos (94, 376)
         spacing 6
 
@@ -709,26 +740,26 @@ screen main_menu():
 
     if gui.show_name:
         text "[config.version]":
-            style "signal_menu_version"
+            style "game_version"
             pos (1864, 1022)
             anchor (1.0, 0.5)
 
-style signal_menu_status is default:
+style menu_status is default:
     font "fonts/JetBrainsMono-Regular.ttf"
     size 26
     color "#ff514a"
 
-style signal_menu_title is default:
+style game_title is default:
     font "fonts/JetBrainsMono-Bold.ttf"
     size 76
     kerning 7
     color "#ead1ba"
 
-style signal_menu_version is signal_menu_status:
+style game_version is menu_status:
     size 25
     color "#b59a87"
 
-style signal_menu_button is button:
+style main_actions_button is button:
     xysize (340, 78)
     padding (52, 0, 0, 0)
     background None
@@ -738,7 +769,7 @@ style signal_menu_button is button:
         (32, 77), Solid("#e53f38", xsize=220, ysize=1)
     )
 
-style signal_menu_button_text is default:
+style main_actions_button_text is default:
     font "fonts/JetBrainsMono-Regular.ttf"
     size 39
     kerning 1
@@ -788,7 +819,7 @@ style main_menu_version:
 
 screen game_menu(title, scroll=None, yinitial=0.0):
 
-    use signal_menu_page(title, ()):
+    use menu_page(title, ()):
         use navigation
 
         add Solid("#b7a7976b") xysize (1, 622) pos (520, 285)
@@ -797,7 +828,7 @@ screen game_menu(title, scroll=None, yinitial=0.0):
             viewport:
                 pos (560, 285)
                 xysize (1200, 622)
-                style_prefix "signal_page"
+                style_prefix "menu_content"
                 yinitial yinitial
                 scrollbars "vertical"
                 mousewheel True
@@ -811,7 +842,7 @@ screen game_menu(title, scroll=None, yinitial=0.0):
             vpgrid:
                 pos (560, 285)
                 xysize (1200, 622)
-                style_prefix "signal_page"
+                style_prefix "menu_content"
                 cols 1
                 yinitial yinitial
                 scrollbars "vertical"
@@ -840,11 +871,11 @@ screen about():
 
     tag menu
 
-    use signal_settings_page(_("Об игре")):
+    use settings_page(_("Об игре")):
         viewport:
             pos (168, 291)
             xysize (1536, 625)
-            style_prefix "signal_page"
+            style_prefix "menu_content"
             scrollbars "vertical"
             mousewheel True
             draggable True
@@ -854,15 +885,15 @@ screen about():
                 xmaximum 1280
                 spacing 24
 
-                text "[config.name!t]" style "signal_pref_brand"
+                text "[config.name!t]" style "game_name"
 
                 if gui.about:
-                    text "[gui.about!t]" style "signal_page_text"
+                    text "[gui.about!t]" style "menu_content_text"
 
                 text _("Сделано с помощью {a=https://www.renpy.org/}Ren'Py{/a} [renpy.version_only]."):
-                    style "signal_page_text"
+                    style "menu_content_text"
 
-                text "[renpy.license!t]" style "signal_page_text"
+                text "[renpy.license!t]" style "menu_content_text"
 
 
 define gui.about = ""
@@ -898,7 +929,7 @@ screen file_slots(title):
     $ rows = gui.file_slot_rows
     $ card_width = 432
 
-    use signal_menu_page(title, (
+    use menu_page(title, (
         (_("СОХРАНЕНИЕ"), [SensitiveIf(not main_menu and not _in_replay), ShowMenu("save")]),
         (_("ЗАГРУЗКА"), ShowMenu("load")),
     ), tab_width=224):
@@ -906,14 +937,14 @@ screen file_slots(title):
             order_reverse True
 
             button:
-                style "signal_page_name_button"
+                style "save_page_name_button"
                 pos (1752, 188)
                 xanchor 1.0
                 key_events True
                 action page_name_value.Toggle()
 
                 input:
-                    style "signal_page_name_input"
+                    style "save_page_name_input"
                     value page_name_value
 
             if FileCurrentPage() == "auto":
@@ -929,14 +960,14 @@ screen file_slots(title):
                     ypos 266
                     xysize (1344, 636)
                     spacing 16
-                    style_prefix "signal_page"
+                    style_prefix "menu_content"
                     scrollbars "vertical"
                     mousewheel True
                     draggable True
                     pagekeys True
 
                     for display_number, name in enumerate(autosaves, 1):
-                        use signal_file_slot(name, card_width, display_number)
+                        use save_slot(name, card_width, display_number)
 
             else:
                 grid columns rows:
@@ -945,10 +976,10 @@ screen file_slots(title):
                     spacing 16
 
                     for slot in range(1, columns * rows + 1):
-                        use signal_file_slot(slot, card_width)
+                        use save_slot(slot, card_width)
 
             hbox:
-                style_prefix "signal_page_number"
+                style_prefix "save_page_number"
                 xalign 0.5
                 ypos 914
                 spacing 8
@@ -967,7 +998,7 @@ screen file_slots(title):
                 textbutton _("→") action FilePageNext()
 
 
-screen signal_file_slot(slot, width, display_number=None):
+screen save_slot(slot, width, display_number=None):
 
     $ absolute = display_number is not None
     $ number = display_number if absolute else slot
@@ -979,7 +1010,7 @@ screen signal_file_slot(slot, width, display_number=None):
         xysize (width, details_y + 60)
 
         button:
-            style "signal_file_card"
+            style "entry_card"
             xfill True
             yfill True
             action (FileAction(slot, slot=absolute) if slot is not None else None)
@@ -998,7 +1029,7 @@ screen signal_file_slot(slot, width, display_number=None):
 
                 else:
                     text _("Пустой слот"):
-                        style "signal_file_empty"
+                        style "empty_entry"
                         xalign 0.5
                         ypos (12 + preview_size[1] // 2)
                         yanchor 0.5
@@ -1006,67 +1037,67 @@ screen signal_file_slot(slot, width, display_number=None):
                 add Solid("#b7a79756") xysize (preview_size[0], 1) pos (16, details_y - 6)
 
                 text _("Слот [number:02d]"):
-                    style "signal_file_label"
+                    style "entry_label"
                     pos (16, details_y)
 
                 if occupied:
                     text FileTime(slot, slot=absolute, format=_("{#file_time}%d.%m.%Y  ·  %H:%M")):
-                        style "signal_file_meta"
+                        style "entry_details"
                         pos (width - 16, details_y + 2)
                         xanchor 1.0
 
                     text FileSaveName(slot, slot=absolute):
-                        style "signal_file_meta"
+                        style "entry_details"
                         pos (16, details_y + 29)
                         xmaximum width - 162
 
         if occupied and not _in_replay:
             textbutton _("Удалить"):
-                style "signal_delete_button"
+                style "delete_save_button"
                 pos (width - 14, details_y + 29)
                 xanchor 1.0
                 action FileDelete(slot, slot=absolute)
 
 
-style signal_file_card is button:
+style entry_card is button:
     padding (0, 0)
-    background signal_outline("#161111c9", "#b4a191a4")
-    hover_background signal_outline("#321e1ae2", "#ee6c61")
+    background outlined_box("#161111c9", "#b4a191a4")
+    hover_background outlined_box("#321e1ae2", "#ee6c61")
 
-style signal_file_label is signal_pref_label:
+style entry_label is settings_label:
     size 24
     kerning 1
 
-style signal_file_meta is signal_file_label:
+style entry_details is entry_label:
     color "#b9a497"
     size 20
     kerning 0
 
-style signal_file_empty is signal_file_label:
+style empty_entry is entry_label:
     color "#a89285"
     size 26
 
-style signal_delete_button is button:
+style delete_save_button is button:
     padding (10, 0)
     background None
     hover_background Solid("#681f1ed9")
 
-style signal_delete_button_text is signal_file_meta:
+style delete_save_button_text is entry_details:
     hover_color "#ffd2bf"
 
-style signal_page_name_button is signal_return_button:
+style save_page_name_button is back_button:
     xysize (355, 54)
 
-style signal_page_name_input is signal_file_label:
+style save_page_name_input is entry_label:
     align (0.5, 0.5)
     text_align 0.5
     hover_color "#ff6559"
 
-style signal_page_number_button is signal_seg_button:
+style save_page_number_button is segment_button:
     xysize (60, 53)
     selected_foreground None
 
-style signal_page_number_button_text is signal_seg_button_text:
+style save_page_number_button_text is segment_button_text:
     size 27
 
 
@@ -1082,7 +1113,7 @@ screen preferences():
 
     tag menu
 
-    use signal_settings_page(_("Настройки")):
+    use settings_page(_("Настройки")):
         add Solid("#b7a7976b") xysize (1, 567) pos (960, 298)
 
         vbox:
@@ -1090,35 +1121,35 @@ screen preferences():
             spacing 20
 
             if renpy.variant("pc"):
-                use signal_segments(_("Режим экрана"), 286, (
+                use segmented_setting(_("Режим экрана"), 286, (
                     (_("Оконный"), Preference("display", "window")),
                     (_("Полный"), Preference("display", "fullscreen")),
                 ))
 
-            use signal_segments(_("Сторона отката"), 236, (
+            use segmented_setting(_("Сторона отката"), 236, (
                 (_("Выкл."), Preference("rollback side", "disable")),
                 (_("Левая"), Preference("rollback side", "left")),
                 (_("Правая"), Preference("rollback side", "right")),
             ))
 
-            use signal_segments(_("Сложность"), 236, (
+            use segmented_setting(_("Сложность"), 236, (
                 (_("Лёгкая"), SetField(persistent, "game_difficulty", "easy")),
                 (_("Обычная"), SetField(persistent, "game_difficulty", "normal")),
                 (_("Сложная"), SetField(persistent, "game_difficulty", "hard")),
             ))
 
-            use signal_skip_options
+            use skip_settings
 
         vbox:
             pos (1036, 291)
             spacing 15
 
-            use signal_reading_options
-            use signal_audio_options
+            use reading_settings
+            use audio_settings
 
 
-screen signal_settings_page(title):
-    use signal_menu_page(title, (
+screen settings_page(title):
+    use menu_page(title, (
         (_("НАСТРОЙКИ"), ShowMenu("preferences")),
         (_("ПОМОЩЬ"), ShowMenu("help")),
         (_("ОБ ИГРЕ"), ShowMenu("about")),
@@ -1126,7 +1157,7 @@ screen signal_settings_page(title):
         transclude
 
 
-screen signal_menu_page(title, tabs, tab_width=176):
+screen menu_page(title, tabs, tab_width=176):
 
     if not main_menu:
         add "menu_slide1"
@@ -1135,7 +1166,7 @@ screen signal_menu_page(title, tabs, tab_width=176):
     add Solid("#120e0e9c")
 
     text "[config.name!t]":
-        style "signal_pref_brand"
+        style "game_name"
         pos (70, 25)
 
     add Solid("#b7a79788") xysize (278, 2) pos (404, 55)
@@ -1143,13 +1174,13 @@ screen signal_menu_page(title, tabs, tab_width=176):
 
     hbox:
         xalign 0.5
-        style_prefix "signal_tab"
+        style_prefix "menu_tab"
 
         for caption, action in tabs:
             textbutton caption xsize tab_width action action
 
     text "[[ NO SIGNAL ]":
-        style "signal_menu_status"
+        style "menu_status"
         color "#d64a42"
         pos (1870, 35)
         xanchor 1.0
@@ -1157,13 +1188,13 @@ screen signal_menu_page(title, tabs, tab_width=176):
     add Solid("#f34238") xysize (18, 18) pos (128, 207)
 
     text title:
-        style "signal_pref_heading"
+        style "page_heading"
         pos (171, 177)
 
     transclude
 
     textbutton _("← Вернуться"):
-        style "signal_return_button"
+        style "back_button"
         pos (50, 991)
         action Return()
 
@@ -1171,7 +1202,7 @@ screen signal_menu_page(title, tabs, tab_width=176):
         hbox:
             pos (352, 991)
             spacing 16
-            style_prefix "signal_return"
+            style_prefix "back"
 
             if not renpy.get_screen("preferences"):
                 textbutton _("Настройки") action ShowMenu("preferences")
@@ -1187,7 +1218,7 @@ screen signal_menu_page(title, tabs, tab_width=176):
 
     if gui.show_name:
         text "[config.version]":
-            style "signal_menu_version"
+            style "game_version"
             pos (1872, 1002)
             xanchor 1.0
 
@@ -1197,114 +1228,114 @@ screen signal_menu_page(title, tabs, tab_width=176):
         key "game_menu" action Return()
 
 
-screen signal_pref_label(title):
+screen settings_label(title):
 
     hbox:
         spacing 12
 
-        text "[[" style "signal_pref_bracket"
-        text title.upper() style "signal_pref_label"
-        text "]" style "signal_pref_bracket"
+        text "[[" style "label_bracket"
+        text title.upper() style "settings_label"
+        text "]" style "label_bracket"
 
 
-screen signal_segments(title, width, choices):
+screen segmented_setting(title, width, choices):
 
     vbox:
         spacing 12
 
-        use signal_pref_label(title)
+        use settings_label(title)
 
         hbox:
             xpos 6
 
             for caption, setting in choices:
                 textbutton caption:
-                    style "signal_seg_button"
+                    style "segment_button"
                     xsize width
                     action setting
 
 
-screen signal_skip_options():
+screen skip_settings():
 
     vbox:
         spacing 5
 
-        use signal_pref_label(_("Пропуск"))
+        use settings_label(_("Пропуск"))
 
         textbutton _("Весь текст"):
-            style "signal_check_button"
+            style "checkbox_button"
             action Preference("skip", "toggle")
 
         textbutton _("После выборов"):
-            style "signal_check_button"
+            style "checkbox_button"
             action Preference("after choices", "toggle")
 
         textbutton _("Переходы"):
-            style "signal_check_button"
+            style "checkbox_button"
             action InvertSelected(Preference("transitions", "toggle"))
 
 
-screen signal_reading_options():
+screen reading_settings():
 
     vbox:
         spacing 15
 
-        use signal_slider(_("Скорость текста"), Preference("text speed"))
-        use signal_slider(_("Авточтение"), Preference("auto-forward time"))
+        use settings_slider(_("Скорость текста"), Preference("text speed"))
+        use settings_slider(_("Авточтение"), Preference("auto-forward time"))
 
 
-screen signal_audio_options():
+screen audio_settings():
 
     vbox:
         spacing 15
 
         if config.has_music:
-            use signal_slider(_("Музыка"), Preference("music volume"))
+            use settings_slider(_("Музыка"), Preference("music volume"))
 
         if config.has_sound:
-            use signal_slider(_("Звуки"), Preference("sound volume"), config.sample_sound, "sound")
+            use settings_slider(_("Звуки"), Preference("sound volume"), config.sample_sound, "sound")
 
         if config.has_voice:
-            use signal_slider(_("Голос"), Preference("voice volume"), config.sample_voice, "voice")
+            use settings_slider(_("Голос"), Preference("voice volume"), config.sample_voice, "voice")
 
         if config.has_music or config.has_sound or config.has_voice:
             textbutton _("Без звука"):
-                style "signal_check_button"
+                style "checkbox_button"
                 action Preference("all mute", "toggle")
 
 
-screen signal_slider(title, setting, sample=None, channel=None):
+screen settings_slider(title, setting, sample=None, channel=None):
 
     vbox:
         spacing 9
 
-        use signal_pref_label(title)
+        use settings_label(title)
 
         hbox:
             spacing 12
             xpos 30
 
-            add signal_slider_bracket
-            add SignalPreferenceBar(value=setting, style="signal_bar", alt=title)
-            add signal_slider_bracket at signal_right_bracket
+            add slider_bracket
+            add SettingsSlider(value=setting, style="settings_bar", alt=title)
+            add slider_bracket at mirror_bracket
 
             if sample:
                 textbutton _("Тест"):
-                    style "signal_return_button"
+                    style "back_button"
                     xsize 118
                     ysize 44
                     action Play(channel, sample)
 
 
-transform signal_right_bracket:
+transform mirror_bracket:
     xzoom -1.0
 
 
 init python:
-    def signal_page_link_style(target):
-        return style.signal_page_link
+    def menu_content_link_style(target):
+        return style.menu_content_link
 
-    def signal_outline(fill, edge):
+    def outlined_box(fill, edge):
         return Frame(Composite(
             (6, 6),
             (0, 0), Solid(edge, xysize=(6, 2)),
@@ -1314,7 +1345,7 @@ init python:
             (2, 2), Solid(fill, xysize=(2, 2))
         ), 2, 2)
 
-    class SignalPreferenceBar(renpy.display.behavior.Bar):
+    class SettingsSlider(renpy.display.behavior.Bar):
         lit = Solid("#be3b31", xysize=(16, 16))
         unlit = Solid("#514742", xysize=(16, 16))
         hover_lit = Solid("#ed5145", xysize=(16, 16))
@@ -1333,50 +1364,50 @@ init python:
             return track
 
 
-define signal_slider_bracket = Composite(
+define slider_bracket = Composite(
     (9, 44),
     (0, 3), Solid("#c8b7a4", xysize=(2, 38)),
     (0, 3), Solid("#c8b7a4", xysize=(9, 2)),
     (0, 39), Solid("#c8b7a4", xysize=(9, 2))
 )
 
-define signal_check_outline = signal_outline("#1610108c", "#c8b7a4")
+define checkbox_outline = outlined_box("#1610108c", "#c8b7a4")
 
-style signal_pref_brand is default:
+style game_name is default:
     font "fonts/JetBrainsMono-Bold.ttf"
     size 37
     color "#ead1ba"
 
-style signal_page_text is signal_pref_label:
+style menu_content_text is settings_label:
     size 28
     kerning 0
     line_spacing 5
-    hyperlink_functions (signal_page_link_style, hyperlink_function, None, hyperlink_sensitive)
+    hyperlink_functions (menu_content_link_style, hyperlink_function, None, hyperlink_sensitive)
 
-style signal_page_link is hyperlink_text:
+style menu_content_link is hyperlink_text:
     color "#ff6559"
     hover_color "#ffd1bd"
 
-style signal_page_vscrollbar is gui_vscrollbar:
+style menu_content_vscrollbar is gui_vscrollbar:
     xsize 8
     base_bar Solid("#514742")
     thumb Solid("#be3b31")
     hover_thumb Solid("#ed5145")
     unscrollable "hide"
 
-style signal_pref_heading is signal_pref_brand:
+style page_heading is game_name:
     size 57
 
-style signal_pref_label is default:
+style settings_label is default:
     font "fonts/JetBrainsMono-Regular.ttf"
     color "#ead1ba"
     size 27
     kerning 2
 
-style signal_pref_bracket is signal_pref_label:
+style label_bracket is settings_label:
     color "#e34a40"
 
-style signal_tab_button is button:
+style menu_tab_button is button:
     xysize (176, 90)
     padding (0, 0)
     background None
@@ -1387,7 +1418,7 @@ style signal_tab_button is button:
         (47, 0), Solid("#fd463b", xysize=(12, 12))
     ), xalign=0.5, yalign=1.0)
 
-style signal_tab_button_text is signal_pref_label:
+style menu_tab_button_text is settings_label:
     align (0.5, 0.46)
     size 34
     kerning 0
@@ -1395,39 +1426,39 @@ style signal_tab_button_text is signal_pref_label:
     selected_color "#f3dec9"
     hover_color "#f3dec9"
 
-style signal_seg_button is button:
+style segment_button is button:
     ysize 58
     padding (0, 0)
-    background signal_outline("#161111bb", "#b4a191c9")
-    hover_background signal_outline("#342221db", "#c8b7a4")
-    selected_background signal_outline("#742821df", "#e7b0a5")
-    selected_hover_background signal_outline("#87312aee", "#ebbaaf")
+    background outlined_box("#161111bb", "#b4a191c9")
+    hover_background outlined_box("#342221db", "#c8b7a4")
+    selected_background outlined_box("#742821df", "#e7b0a5")
+    selected_hover_background outlined_box("#87312aee", "#ebbaaf")
 
-style signal_seg_button_text is signal_pref_label:
+style segment_button_text is settings_label:
     align (0.5, 0.5)
     size 31
     kerning 1
     hover_color "#fff1df"
 
-style signal_check_button is button:
+style checkbox_button is button:
     xsize 480
     ysize 40
     padding (86, 0, 0, 0)
     background None
-    foreground Transform(signal_check_outline, xysize=(35, 30), xpos=21, yalign=0.5)
+    foreground Transform(checkbox_outline, xysize=(35, 30), xpos=21, yalign=0.5)
     selected_foreground Composite(
         (480, 40),
-        (21, 5), Transform(signal_check_outline, xysize=(35, 30)),
+        (21, 5), Transform(checkbox_outline, xysize=(35, 30)),
         (29, 12), Solid("#ed473d", xysize=(19, 16))
     )
 
-style signal_check_button_text is signal_pref_label:
+style checkbox_button_text is settings_label:
     yalign 0.5
     size 30
     kerning 1
     hover_color "#ff6559"
 
-style signal_bar is slider:
+style settings_bar is slider:
     xysize (640, 44)
     bar_resizing True
     left_bar None
@@ -1437,13 +1468,13 @@ style signal_bar is slider:
     left_gutter 0
     right_gutter 0
 
-style signal_return_button is button:
+style back_button is button:
     xysize (286, 58)
     padding (0, 0)
-    background signal_outline("#161111c9", "#c8b7a4")
-    hover_background signal_outline("#672620df", "#e7b0a5")
+    background outlined_box("#161111c9", "#c8b7a4")
+    hover_background outlined_box("#672620df", "#e7b0a5")
 
-style signal_return_button_text is signal_pref_label:
+style back_button_text is settings_label:
     align (0.5, 0.5)
     size 30
     kerning 1
@@ -1469,32 +1500,32 @@ screen history():
 
             for h in _history_list:
                 frame:
-                    style "signal_history_entry"
+                    style "dialogue_entry"
 
                     vbox:
                         spacing 8
 
                         if h.who:
                             text h.who:
-                                style "signal_history_name"
+                                style "speaker_name"
                                 color h.who_args.get("color", "#ff6559")
 
                         $ what = renpy.filter_text_tags(h.what, allow=gui.history_allow_tags)
-                        text what style "signal_page_text"
+                        text what style "menu_content_text"
 
             if not _history_list:
-                text _("История диалогов пуста.") style "signal_file_empty"
+                text _("История диалогов пуста.") style "empty_entry"
 
 
 define gui.history_allow_tags = set()
 
 
-style signal_history_entry is empty:
+style dialogue_entry is empty:
     xfill True
     padding (24, 18)
-    background signal_outline("#171110bb", "#b4a19159")
+    background outlined_box("#171110bb", "#b4a19159")
 
-style signal_history_name is signal_page_text:
+style speaker_name is menu_content_text:
     font "fonts/JetBrainsMono-Bold.ttf"
     size 25
 
@@ -1505,9 +1536,9 @@ screen help():
 
     tag menu
 
-    use signal_settings_page(_("Помощь")):
+    use settings_page(_("Помощь")):
         text _("Не ищи помощи :)"):
-            style "signal_page_text"
+            style "menu_content_text"
             color "#ff514a"
             size 40
             pos (168, 291)
@@ -1551,7 +1582,7 @@ screen confirm(message, yes_action, no_action):
 
             hbox:
                 xalign 0.5
-                use signal_pref_label(_("Подтверждение"))
+                use settings_label(_("Подтверждение"))
 
             add Solid("#b7a79768") xysize (900, 1)
 
@@ -1576,12 +1607,12 @@ screen confirm(message, yes_action, no_action):
 
 
 style confirm_frame is empty:
-    background signal_outline("#181110f7", "#b59f8b")
+    background outlined_box("#181110f7", "#b59f8b")
     xsize 980
     padding (40, 34)
     align (0.5, 0.5)
 
-style confirm_prompt_text is signal_pref_label:
+style confirm_prompt_text is settings_label:
     xalign 0.5
     text_align 0.5
     xmaximum 900
@@ -1594,10 +1625,10 @@ style confirm_detail_text is confirm_prompt_text:
     color "#b59a87"
     size 23
 
-style confirm_button is signal_return_button:
+style confirm_button is back_button:
     xysize (190, 60)
 
-style confirm_button_text is signal_return_button_text
+style confirm_button_text is back_button_text
 
 
 ## Экран индикатора пропуска ###################################################
@@ -1704,14 +1735,14 @@ screen autosave_indicator():
         xalign 1.0
         xoffset -48
         ypos 64
-        background signal_outline("#161111e6", "#b4a191a4")
+        background outlined_box("#161111e6", "#b4a191a4")
         padding (18, 12)
 
         hbox:
             spacing 14
 
             add Solid("#ff453a") xysize (10, 10) yalign 0.5
-            text _("Автосохранение") style "signal_file_label" yalign 0.5
+            text _("Автосохранение") style "entry_label" yalign 0.5
 
     timer 2.0 action Hide("autosave_indicator")
 

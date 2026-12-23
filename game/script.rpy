@@ -63,6 +63,11 @@ transform pulse:
     repeat
 
 
+label splashscreen:
+    call screen content_warning
+    return
+
+
 label start:
     jump chapter_1
 
