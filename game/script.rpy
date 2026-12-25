@@ -319,8 +319,11 @@ label chapter_1:
             xanchor 0.5 xpos -0.3
             linear 0.5  xalign 2.0
         stop sound fadeout 1.0
+        $ renpy.pause(0.5, hard=True)
+        play sound "sounds/glass break.mp3" volume 0.8
         "«Это» пролетает мимо. {w=0.2}Он громко дышит, пытаясь успокоится. {w=0.2}В конце коридора разбиваются стекла кабинета студии «Монитор» и «это» затихает."
     stop music fadeout 1.5
+    
     "Саша выглядывает в коридор и видит лишь разбитые стекла. Он ждет ещё минуту на случай, если штука вновь выскочит. Но она не приходит. {w=0.2}Сейчас к нему наиболее безопасное и близкое место – кабинет учебной части, так что он туда и направляется."
     
     play silence "<volume 2.0>sounds/lamps_bzz.mp3" loop fadein 1.5
@@ -417,7 +420,12 @@ label chapter_1:
 
         "Вдали слышится как хрустит стекло и бьются колесики об кафель. {w=0.2}А на лестничном пролете, слышно как Саша скрипит подошвой кроссовок, перепрыгивая ступень за ступенью, поднимаясь выше и выше..."
         
-        call screen to_be_continued
+        jump chapter_2
+
+label chapter_2:
+    call chapter_intro(2) from chapter_2_intro_done
+
+
 
     $ renpy.end_replay()
     return

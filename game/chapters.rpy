@@ -1,8 +1,9 @@
 define chapter_titles = {
-    1: "Сгорающая память"
+    1: "Сгорающая память",
+    2: "Железное легкое"
 }
 define chapter_numbers = (1, 2, 3, 4, 5)
-define chapters_in_development = {2, 3, 4, 5} # Номера не законченных глав
+define chapters_in_development = {3, 4, 5} # Номера не законченных глав
 define config.no_replay_seen = True
 default persistent.chapter_checkpoints = {}
 
