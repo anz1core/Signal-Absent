@@ -1,5 +1,8 @@
 default sanity = 0 # Счетчик рассудка - будет изменяться по мере игры. Влияет на некоторые решения и выборы в дальнейшем
 
+default wait_for_call = False
+define config.say_allow_dismiss = lambda: not wait_for_call or not renpy.music.is_playing(channel="sound") # Условия для звонков (чтобы нельзя было пропускать до полного их прослушивания)
+
 init python:
     renpy.music.register_channel("silence", mixer="sfx")
 
@@ -39,6 +42,22 @@ image enter = Transform("images/backgrounds/college/first_floor/enter.png", xysi
 image comutator = Transform("images/sprites/enemies/komutator_man.png", zoom=0.47)
 image gasp = Transform("images/illustrations/scene_of_gasp.png", zoom=0.48)
 image corridor = Transform("images/backgrounds/college/first_floor/corridor.png", xysize=(1920, 1080))
+image left_corridor_4 = Transform("images/backgrounds/college/fourth_floor/corridor_left.png", xysize=(1920, 1080))
+image right_corridor_4 = Transform("images/backgrounds/college/fourth_floor/corridor_right.png", xysize=(1920, 1080))
+image double_door = Transform("images/backgrounds/college/fourth_floor/double_door_front.png", xysize=(1920, 1080))
+image left_corridor_4_close = Transform("images/backgrounds/college/fourth_floor/corridor_left_closed.png", xysize=(1920, 1080))
+image 405_cab = Transform("images/backgrounds/college/fourth_floor/classroom_405.png", xysize=(1920, 1080))
+image Sasha_tired = Transform("images/sprites/sasha/sasha_tired.png", zoom = 0.47)
+
+label hold_narration:
+    window hide None
+    show screen say(who=None, what=_last_say_what.removesuffix("{nw}"), _widget_properties={"what": {"style": "say_thought", "slow": False}})
+    return
+
+label resume_narration:
+    hide screen say
+    window auto show None
+    return
 
 transform lamp_blink: # Свет
     linear 0.04 matrixcolor BrightnessMatrix(-0.75)
@@ -59,6 +78,13 @@ transform shake:
     linear 0.04 xoffset 8 yoffset -2
     linear 0.04 xoffset 0 yoffset 0
 
+transform mini_shake:
+    yalign 1.0
+    xoffset 0 yoffset 0
+    linear 0.04 xoffset -20 yoffset 0
+    linear 0.04 xoffset 20 yoffset 0
+    linear 0.04 xoffset 0 yoffset 0
+
 transform pulse:
     xoffset 0 yoffset 0
     linear 0.05 xoffset -1 yoffset 1
@@ -73,6 +99,7 @@ label splashscreen:
 
 
 label start:
+    $ activate_chapter_run(new_game=True)
     jump chapter_1
 
 label chapter_1:
@@ -323,7 +350,7 @@ label chapter_1:
         play sound "sounds/glass break.mp3" volume 0.8
         "«Это» пролетает мимо. {w=0.2}Он громко дышит, пытаясь успокоится. {w=0.2}В конце коридора разбиваются стекла кабинета студии «Монитор» и «это» затихает."
     stop music fadeout 1.5
-    
+
     "Саша выглядывает в коридор и видит лишь разбитые стекла. Он ждет ещё минуту на случай, если штука вновь выскочит. Но она не приходит. {w=0.2}Сейчас к нему наиболее безопасное и близкое место – кабинет учебной части, так что он туда и направляется."
     
     play silence "<volume 2.0>sounds/lamps_bzz.mp3" loop fadein 1.5
@@ -420,12 +447,188 @@ label chapter_1:
 
         "Вдали слышится как хрустит стекло и бьются колесики об кафель. {w=0.2}А на лестничном пролете, слышно как Саша скрипит подошвой кроссовок, перепрыгивая ступень за ступенью, поднимаясь выше и выше..."
         
+        scene black with Dissolve(0.6)
         jump chapter_2
 
 label chapter_2:
     call chapter_intro(2) from chapter_2_intro_done
 
+    "Недолго Саша прыгал по ступеням. {w=0.2}Спустя пару лестничных пролётов весь воздух покинул лёгкие, и он остановился отдышаться. {w=0.2}Уже медленнее он поднялся на 4-й этаж."
 
+    play sound "sounds/openthedoor.mp3" volume 1.5
+    "Рывком открывает дверь и осматривается по обе стороны.{nw}{w=0.2}"
+    call hold_narration from hold_door
+
+    stop sound fadeout 1.0
+    play silence "sounds/lamps_bzz.mp3" fadein 1.5
+    scene right_corridor_4 with Dissolve(0.6)
+    pause 1.0
+    scene left_corridor_4 with Dissolve(0.6)
+
+    call resume_narration from resume_door
+    extend " Свет горит, выглядит безопасно, запах также отсутствует, и ничего не слышно, кроме гудения ламп.{w=0.2}"
+
+    show Sasha_norm with dissolve
+    "Саша осторожно проходит на четвёртый этаж, {nw}"
+
+    call hold_narration from hold_door_close
+    play sound "sounds/closethedoor.mp3" volume 0.7
+    hide Sasha_norm 
+    scene left_corridor_4_close
+    show Sasha_terror at shake, center
+    call resume_narration from resume_door_close
+
+    extend "и дверь сзади с хлопком закрывается, разнося по полу холодный воздух.{w=0.2} Он испуганно подпрыгивает на месте, оборачиваясь."
+
+    show Sasha_terror:
+        xalign 0.5
+        ease 0.3 xalign 0.0
+    pause 0.4
+    play sound "sounds/door01.mp3"
+    "Саша бросается к двери, с силой дёргает ручку, но та не поддаётся. {w=0.2}Будто заклинила или что-то держит её сзади."
+
+    play sound "sounds/cman_foots.mp3" volume 2.0
+    play music "sounds/Comutator`s_bzz.mp3" fadein 1.0 volume 5.0
+    "Совсем вскоре из-за двери доносится шум. {w=0.2}Кто-то с топотом проходит к двери и застывает, слышится тихое знакомое гудение. {w=0.2}Саша не рискует пытаться ещё раз открыть дверь."
+    stop music fadeout 1.0
+    stop sound fadeout 1.0
+
+    "Медленно отходя от чертовой двери, он уходит к 405 кабинету. {nw}{w=0.2}"
+
+    call hold_narration from enter_to_405
+    scene 405_cab with Dissolve(0.6)
+    call resume_narration from resume_enter_to_405
+
+    extend "Дверь открыта, и, заглянув внутрь, Саша натыкается лишь на пустоту. {w=0.2}Никого. {w=0.2}Просто никого, даже намёка в виде вещей нет или оставленных ключей на столе учителя."
+
+    show Sasha_tired with Dissolve(0.6)
+
+    "Саша оттягивает кофту, пытаясь найти ещё чуток воздуха. {w=0.2}Последний раз он видел людей лишь в автобусе. {w=0.2}Да и не сказать-то прямо, что видел: не смотрел в их лица, они были просто как образы."
+    "Но теперь, как бы странно ни звучало, он скучает по этому. {w=0.2}Потому что тогда ничего не угрожало его жизни и он ощущал себя хотя бы нормально. {w=0.2}Он бы всё отдал, чтобы повернуть время вспять и не входить в столь проклятое место."
+    "До чего он докатился. {w=0.2}Скучать по забитому автобусу. {w=0.2}Раньше всё было кардинально наоборот."
+    
+    hide Sasha_tired with Dissolve(0.6)
+
+    "Саша отодвигает первый попавшийся стул и садится. {w=0.2}Спустя долгое время это ощущается как полноценный отдых, ещё бы окно открыть и проветрить тут. {w=0.2}Но, как и на первом этаже, здесь совсем нет окон."
+    "Откинувшись на спинку, Саша открывает телефон"
+
+    play sound "sounds/sfx_call.mp3" loop fadeout 1.5
+    "Ещё раз пытается позвонить в 112. {w=0.2}{nw}"
+    call hold_narration from call
+    $ renpy.pause(1.0, hard=True)
+    play sound "sounds/bip telephone.mp3" volume 0.5
+    call resume_narration from resume_call
+    extend "Такая же телефонная агония, звонок сразу сбрасывается. {w=0.2}Открывает чат и там все так же горит плашка «Соединение»."
+    stop sound
+
+    "Тогда... Позвонить остальным? {w=0.2}А вдруг возьмут. {w=0.2}Вдруг они спрятались в другом кабинете и не могут связаться. {w=0.2}Тогда почему возьмут трубку? {w=0.2}Да плевать, лишь бы взяли."
+    "Хоть кто. {w=0.2}Главное живой и разговорчивый."
+
+    $ called_contacts = set()
+
+    while len(called_contacts) < 3: 
+        menu: # Выбор ничего не решает, выводит по порядку заготовленные фразы
+            "Кому позвонить?"
+            set called_contacts 
+
+            "Нищета":
+                pass
+            "Ведьма":
+                pass
+            "Тетка":
+                pass
+
+        $ wait_for_call = True
+        
+        if len(called_contacts) == 1:
+            play sound "sounds/sfx_call.mp3" loop fadeout 1.5
+            "Набор номера, {w=0.2}гудки... {w=0.2}Ещё гудки... {w=0.2}{nw}"
+            call hold_narration from call_1
+            play sound "sounds/calls/call_first.mp3" volume 3.0
+            call resume_narration from resume_call_1
+            extend "И голос: «Набранный номер не существует»."
+        elif len(called_contacts) == 2:
+            play sound "sounds/calls/call_doors.mp3" volume 3.0
+            "Набранный номер не существует. {w=0.2}Проверьте, закрыты ли двери"
+        else: 
+            play sound "sounds/calls/call_closets.mp3" volume 3.0
+            "Набранный номер не существует. {w=0.2}Проверьте шкафы и тумбы"
+
+        $ wait_for_call = False
+
+    show Sasha_angry with Dissolve(0.6)
+
+    "Саша почти что с психу кинул телефон, но сдержался. {w=0.2}Сильнее сжал телефон в руках и посмотрел на своё отражение. {w=0.2}Столь жалкое, что стало тошно от самого себя."
+
+    show Sasha_angry at mini_shake
+    "Он попробовал ущипнуть себя. {w=0.2}"
+
+    play sound "sounds/slap.mp3" volume 3.0
+    show Sasha_angry at mini_shake
+    extend "Ударил по лицу, дёргал волосы."
+
+    hide Sasha_angry
+    show sasha_scared
+    extend " Нет, не сон. {w=0.2}Хотя это кошмар, раз на то пошло. {w=0.2}Тяжело вздохнув и прикрыв глаза на пару минут, {nw}"
+
+    call hold_narration from close_eye
+    scene black with dissolve
+    call resume_narration from resume_close_eye
+
+    extend "даже проскочила мысль расплакаться. {w=0.2}"
+
+    
+    call hold_narration from slap
+    scene 405_cab
+    show Sasha_angry at mini_shake, center
+    call resume_narration from resume_slap
+    play sound "sounds/slap.mp3" volume 3.0
+    extend "Саша ещё раз ударил себя по лицу."
+
+    "Надо двигаться дальше, если он хочет жить. {w=0.2}А он ещё как хочет, ему надо дальше заманивать людей в секту безработицы и траты личной жизни на «дерьмо» рогалики»."
+    scene left_corridor_4_close with Dissolve(0.6)
+    "Нерешительно выходя из кабинета, попутно по десятку раз осматриваясь на предмет опасности, "
+    play sound "sounds/door01.mp3"
+    extend "Саша пытается попасть в 404. "
+    play sound "sounds/door01.mp3" 
+    extend "В деканат. {w=0.5}Ни одна из дверей не поддаётся ему."
+
+    scene right_corridor_4 with Dissolve(0.6)
+    "Он бредёт в другой конец коридора, мимо остальных кабинетов. {w=0.2}То и дело прислушиваясь к окружающей среде. {w=0.2}Лишь его шорканья и лампы. Вот бы одну из них уже разбить."
+    "Дойдя до конца, он стоит напротив выхода на лестницу. {w=0.2}И он слышит."
+
+    play music "sounds/Comutator`s_bzz.mp3" fadeout 1.0 volume 5.0
+    "Не людей, а его — {w=0.3}нечто, что можно классифицировать как коммутатормен. {w=0.2}Он слышит, как он гудит, схоже с тем, как у двери другой лестницы. {w=0.2}Только этот будто уставший. {w=0.2}Была б возможность, Саша бы его прибил."
+    "И себя. {w=0.2}За то, что поступил сюда, сам же загнал себя в эту ловушку. {w=0.2}Вот что ему делать? {w=0.2}Что?! {w=0.2}Он не способен убить эту штуку, а на первом этаже всё ещё катается эта чокнутая жертва агронома."
+    "Саша чисто физически не способен отсюда выбраться. {w=0.2}Тут даже окон нет! {w=0.2}Тут ничего нет, кроме штук, что явно желают его скорой кончины. {w=0.2}Не от своих рук, так от сердечного приступа."
+    
+    stop music fadeout 1.0
+    show sasha_scared with Dissolve(0.6)
+
+    "Резко стало не хватать воздуха."
+    play music "sounds/breathing.wav"
+    "По ощущениям его поместили в герметичную коробку. {w=0.2}В ней не хватает кислорода, темно и неудобно."
+    "Поначалу кажется, что возможно сэкономить кислород. {w=0.2}Всё будет хорошо, он выберется или ему помогут. {w=0.2}Через какое-то время его пропажу заметят, если не уже, то спасение придёт."
+    "После — {w=0.3}что он сейчас лишь уснёт. {w=0.2}Человек не способен сразу смириться со своей кончиной. {w=0.2}Он думает, что недолгий сон скосит его время пребывания здесь — в удушливой коробке. {w=0.2}Но он не умрёт, нет."
+    "А потом, в самом конце, за каждой стяжкой петли, потрескиванием костей и бульканьем крови — приходит осознание. {w=0.4}Смерть близка."
+    "Чаще заглатывает воздух, жмурится, смахивает пот. {w=0.2}Так человек волнуется и пытается свыкнуться с отвратной мыслью. {w=0.2}Но разве это возможно? {w=0.2}Принять такое и продолжать спокойно дышать, не тратя драгоценный воздух в коробке."
+
+    scene black with dissolve
+    call breathing_minigame from breathing
+    if _return == "win":
+        scene right_corridor_4 with Dissolve(0.8) 
+        show sasha_scared with Dissolve(0.8)
+        window show
+        stop music fadeout 1.0
+        "Только если хватит сил открыть крышку. Никто не говорил, что коробка закрыта на замок."
+        window hide
+        call screen to_be_continued with dissolve
+    else:
+        scene black with Dissolve(0.8)
+        window show
+        "Навряд ли. Поэтому в конце концов он задохнется в герметичной коробке."
+        $ renpy.end_replay()
+        return
 
     $ renpy.end_replay()
     return

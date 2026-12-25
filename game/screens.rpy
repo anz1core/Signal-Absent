@@ -124,7 +124,7 @@ transform tbc_pulse:
     linear 0.8 alpha 1.0
     repeat
 
-screen to_be_continued(chapter_title="КОНЕЦ БЕТЫ v0.2"):
+screen to_be_continued(chapter_title="КОНЕЦ БЕТЫ v0.5"):
     modal True
     zorder 200
 
@@ -298,6 +298,270 @@ screen minigame(time_limit=time_limit, difficulty=difficulty, gain=0.065, phrase
                         bold True
                         color "#ffffff"
 
+image inhale = "images/sprites/sasha/sasha_inhale.PNG"
+image holding = "images/sprites/sasha/sasha_holding.PNG"
+
+init python:
+    from math import sin as breath_sin
+    from time import monotonic as breath_clock
+
+    renpy.music.register_channel("breath_heart", mixer="sfx", loop=True)
+    renpy.music.register_channel("breath_air", mixer="sfx", loop=False)
+
+    def breath_ease(value):
+        x = max(0.0, min(1.0, value))
+        return x * x * (3.0 - 2.0 * x)
+
+    class BreathingExercise:
+        levels = {
+            "easy":   (2, 4, 1.0),
+            "normal": (3, 3, 0.7),
+            "hard":   (4, 2, 0.5),
+        }
+        seconds = 4.0
+        breath_sounds = {
+            "inhale": "sounds/sasha_inhale.wav",
+            "exhale": "sounds/sasha_exhale.wav",
+        }
+        thoughts = (
+            ("НЕ ХВАТАЕТ ВОЗДУХА", "Я НЕ ВЫБЕРУСЬ", "ОНО РЯДОМ"),
+            ("Стены давят.", "Не могу...", "Соберись."),
+            ("Спокойно...", "Только не сейчас.", "Ещё раз."),
+            ("Я здесь.", "Я жив.", "Всё ещё жив."),
+        )
+
+        def __init__(self, difficulty):
+            self.cycles, self.max_errors, self.margin = self.levels.get(difficulty, self.levels["normal"])
+            self.done = self.errors = 0
+            self.phase = "ready"
+            self.held = None
+            self.message = ""
+            self.elapsed = self.clock = 0.0
+            self.settled_at = self.interrupted_at = 0.0
+            self.last_tick = breath_clock()
+
+        def set_phase(self, phase):
+            if self.phase == phase:
+                return
+
+            self.phase = phase
+            clip = self.breath_sounds.get(phase)
+
+            if clip:
+                renpy.music.play(clip, channel="breath_air", loop=False)
+            else:
+                renpy.music.stop(channel="breath_air", fadeout=0.08 if phase == "error" else 0)
+
+        def fail(self, reason):
+            self.errors += 1
+            self.set_phase("error")
+            self.message = reason
+            self.interrupted_at = self.elapsed
+            self.elapsed = 0.0
+
+        def update(self, source=None, pressed=False):
+            now = breath_clock()
+            delta = min(0.25, max(0.0, now - self.last_tick))
+            self.last_tick = now
+            self.clock += delta
+            self.elapsed += delta
+
+            if self.phase == "error" and self.elapsed >= 1.1:
+
+                if self.errors >= self.max_errors:
+                    return "lose"
+
+                self.set_phase("ready")
+                self.elapsed = 0.0
+
+            if self.phase in ("inhale", "hold", "exhale"):
+
+                if self.held and self.elapsed > 2 * self.seconds + self.margin:
+                    self.fail("Слишком поздно")
+                elif self.elapsed >= 3 * self.seconds:
+
+                    if self.done + 1 == self.cycles:
+                        return "win"
+
+                    self.done += 1
+                    self.set_phase("ready")
+                    self.elapsed = 0.0
+                    self.settled_at = self.clock
+                    calm = self.done / (self.cycles - 1)
+                    renpy.music.set_volume(1.0 - 0.72 * calm, 1.5, channel="breath_heart")
+                    renpy.music.set_volume(1.0 - 0.80 * calm, 1.5, channel="breath_air")
+                elif self.elapsed >= 2 * self.seconds:
+                    self.set_phase("exhale")
+                elif self.elapsed >= self.seconds:
+                    self.set_phase("hold")
+
+            if source is None:
+                return
+
+            if pressed and self.held is None:
+                self.held = source
+
+                if self.phase == "ready":
+                    self.set_phase("inhale")
+                    self.elapsed = 0.0
+                elif self.phase in ("exhale", "hold"):
+                    self.fail("Дождись конца выдоха")
+
+            elif not pressed and source == self.held:
+                self.held = None
+
+                if self.phase in ("inhale", "hold") and self.elapsed < 2 * self.seconds - self.margin:
+                    self.fail("Слишком рано")
+
+transform breath_vision(panic, mistake):
+    mesh True
+    shader "signal.breath_vision"
+    u_panic panic
+    u_mistake mistake
+
+style breath_text is default:
+    font "fonts/JetBrainsMono-Regular.ttf"
+    color "#ead1ba"
+    size 26
+    outlines [(1, "#08060acc", 0, 1)]
+
+style breath_title is breath_text:
+    font "fonts/JetBrainsMono-Bold.ttf"
+    color "#fff5e8"
+    size 66
+    kerning 5
+
+label breathing_minigame:
+    window hide
+    stop music fadeout 0.6
+    $ renpy.music.set_volume(1.0, channel="breath_heart")
+    $ renpy.music.set_volume(1.0, channel="breath_air")
+    play breath_heart "sounds/heartbeat.mp3" fadein 0.6 volume 7.0
+    play silence "sounds/lamps_bzz.mp3" loop fadein 1.0 volume 0.35
+    call screen breathing_exercise with Dissolve(0.8)
+    stop breath_heart fadeout 0.8
+    stop breath_air fadeout 0.8
+    stop silence fadeout 0.8
+    return _return
+
+screen breathing_exercise():
+
+    modal True
+    zorder 200
+
+    default breath = BreathingExercise(persistent.game_difficulty)
+
+    timer (1.0 / 60) repeat True action Function(breath.update)
+    key "K_SPACE" action Function(breath.update, "space", True)
+    key "keyup_anymod_K_SPACE" action Function(breath.update, "space")
+    key "mousedown_1" action Function(breath.update, "mouse", True)
+    key "mouseup_1" action Function(breath.update, "mouse")
+
+    python:
+        phase = breath.phase
+        t = breath.elapsed
+        clock = breath.clock
+        step = breath.seconds
+        active = phase in ("inhale", "hold", "exhale")
+        part = min(2, int(t / step)) if active else 0
+        progress = (t / step - part) if active else 0.0
+        pose_t = breath.interrupted_at if phase == "error" else t
+        strength = 1.0 - breath_ease(t / 0.65) if phase == "error" else float(active)
+        lung = strength * breath_ease(min(pose_t / step, 3.0 - pose_t / step))
+        blend = strength * breath_ease(0.5 + min(pose_t - step, 2 * step - pose_t) / 0.52)
+        settled = breath_ease((clock - breath.settled_at) / 1.5)
+        calm = max(0.0, breath.done - 1 + settled) / (breath.cycles - 1)
+        panic = 1.0 - 0.75 * calm
+        mistake = breath_ease(t / 0.15) * breath_ease((1.1 - t) / 0.95) if phase == "error" else 0.0
+        tremor = panic * (0.9 + 1.5 * blend) + mistake * 5.0
+        dx = tremor * breath_sin(clock * 17)
+        dy = tremor * breath_sin(clock * 13) + 1.8 * breath_sin(clock * 2.2)
+        phase_age = t - part * step
+        title_alpha = 0.25 + 0.75 * breath_ease(phase_age / 0.24)
+
+        if active:
+            title_alpha *= 0.25 + 0.75 * breath_ease((step - phase_age) / 0.18)
+
+        button_name = "ЭКРАН" if renpy.variant("touch") else ("ЛКМ" if breath.held == "mouse" else "ПРОБЕЛ")
+        title = {"ready": "ДЫШИ", "inhale": "ВДОХ", "hold": "ЗАДЕРЖКА", "exhale": "ВЫДОХ", "error": "СБОЙ"}[phase]
+
+        if phase == "error":
+            hint = breath.message
+        elif phase == "ready":
+            hint = "ОТПУСТИ " + button_name if breath.held else ("ЗАЖМИ ЭКРАН" if renpy.variant("touch") else "ЗАЖМИ ПРОБЕЛ ИЛИ ЛКМ")
+        elif not breath.held:
+            hint = "НЕ НАЖИМАЙ"
+        elif phase == "exhale":
+            hint = "ОТПУСТИ " + button_name
+        elif phase == "hold":
+            hint = "ДЕРЖИ ДО ВЫДОХА"
+        else:
+            hint = "ДЕРЖИ " + button_name
+
+    fixed:
+        at breath_vision(panic, mistake)
+        add Solid("#000")
+        add "right_corridor_4" align (0.5, 0.5) zoom 1.03 blur (panic * 14) alpha (0.68 - 0.33 * panic)
+        $ pose = "inhale" if blend == 0.0 else "holding"
+
+        if 0.0 < blend < 1.0:
+            $ pose = AlphaBlend(Transform(Solid("#fff"), alpha=blend), "inhale", "holding", alpha=True)
+
+        add pose at Transform(pos=(absolute(960 + dx), absolute(1085 + dy)), anchor=(0.5, 1.0), zoom=0.385 + 0.009 * lung, subpixel=True)
+
+    if active:
+
+        $ thought = breath.thoughts[round(3 * breath.done / (breath.cycles - 1))][part]
+        $ intensity = breath_ease(min(progress * 5, (1.0 - progress) * 4))
+
+        text thought style "breath_text":
+            pos ((316, 386), (1590, 516), (340, 617))[part]
+            anchor (0.5, 0.5)
+            size (36 if breath.done == 0 else 31)
+            color ("#ff786a" if breath.done == 0 else "#e2d4c7")
+            at Transform(alpha=0.83 * intensity, xoffset=dx * 2, yoffset=dy, subpixel=True)
+
+    text "ЦИКЛ  [breath.done + 1] / [breath.cycles]" style "breath_text" pos (72, 54)
+    text "ОШИБКИ  [breath.errors] / [breath.max_errors]" style "breath_text":
+        pos (1848, 54)
+        xanchor 1.0
+        color ("#ff7468" if breath.errors else "#ead1ba")
+
+    if active:
+
+        $ count = int(step) - int(progress * step)
+        $ pulse = breath_ease(min(t % 1, 1.0 - t % 1) / 0.16)
+
+        text "[count]" style "breath_title" size 80 xalign 0.5 ypos 638 at Transform(alpha=0.35 + 0.65 * pulse)
+    elif phase == "ready":
+        text "Вдох 4 с  /  Задержка 4 с  /  Выдох 4 с" style "breath_text" xalign 0.5 ypos 685 at Transform(alpha=title_alpha)
+
+    text title style "breath_title":
+        xalign 0.5
+        ypos 750
+        color ("#ff6659" if phase == "error" else "#fff5e8")
+        at Transform(alpha=title_alpha)
+
+    hbox:
+        xalign 0.5
+        ypos 861
+        spacing 8
+        
+        for i in range(4):
+            fixed:
+                xysize (112, 5)
+                add Solid("#66544d")
+                $ fill = int(112 * max(0.0, min(1.0, 4 * progress - i)))
+                if fill:
+                    add Solid("#ffe1b9") xsize fill alpha (breath_ease((1.0 - progress) / 0.06))
+
+    text hint style "breath_title":
+        xalign 0.5
+        ypos 908
+        size 34
+        kerning 1
+        color ("#ff8478" if phase == "error" else "#ffe1b9")
+
 transform menu_bg_zoom:
     subpixel True
     xalign 0.5 yalign 0.5
@@ -430,7 +694,8 @@ init python:
 style window is default
 style say_label is default
 style say_dialogue is default
-style say_thought is say_dialogue
+style say_thought is say_dialogue:
+    adjust_spacing "vertical"
 
 style namebox is default
 style namebox_label is say_label
@@ -512,15 +777,21 @@ style input:
 
 screen choice(items):
     style_prefix "choice"
+    add Solid("#00000060")
 
     vbox:
         for i in items:
-            textbutton i.caption action i.action
+            if i.action is None:
+                text i.caption style "choice_prompt"
+                add Solid("#ff453a") xalign 0.5 xysize (56, 4) yoffset -4
+                null height 4
+            else:
+                textbutton i.caption action i.action
 
 
 ## Когда этот параметр True, заголовки меню будут проговариваться рассказчиком.
 ## Когда False, заголовки меню будут показаны как пустые кнопки.
-define config.narrator_menu = True
+define config.narrator_menu = False
 
 
 style choice_vbox is vbox
@@ -528,17 +799,40 @@ style choice_button is button
 style choice_button_text is button_text
 
 style choice_vbox:
-    xalign 0.5
-    ypos 405
-    yanchor 0.5
+    align (0.5, 0.5)
+    spacing 14
+    xsize 600
 
-    spacing gui.choice_spacing
+style choice_prompt is default:
+    font "fonts/JetBrainsMono-Bold.ttf"
+    size 38
+    color "#fff7ef"
+    outlines [(3, "#00000080", 0, 2)]
+    xalign 0.5
+    text_align 0.5
 
 style choice_button is default:
-    properties gui.button_properties("choice_button")
+    xfill True
+    yminimum 76
+    padding (25, 16)
+    background Frame(Composite(
+        (600, 76),
+        (0, 0), Solid("#ffffff30"),
+        (1, 1), Solid("#101015f5", xysize=(598, 74))
+    ), 2, 2)
+    hover_background Frame(Composite(
+        (600, 76),
+        (0, 0), Solid("#ff453a"),
+        (5, 1), Solid("#301719", xysize=(594, 74))
+    ), 6, 2)
 
 style choice_button_text is default:
-    properties gui.button_text_properties("choice_button")
+    font "fonts/JetBrainsMono-Regular.ttf"
+    size 29
+    align (0.5, 0.5)
+    text_align 0.5
+    idle_color "#ede9e5"
+    hover_color "#ffffff"
 
 
 ## Экран быстрого меню #########################################################
@@ -551,7 +845,7 @@ screen quick_menu():
     ## Гарантирует, что оно появляется поверх других экранов.
     zorder 100
 
-    if quick_menu:
+    if quick_menu and renpy.get_screen("breathing_exercise") is None:
 
         hbox:
             style_prefix "quick"
@@ -1913,16 +2207,17 @@ screen quick_menu():
 
     zorder 100
 
-    hbox:
-        style_prefix "quick"
+    if renpy.get_screen("breathing_exercise") is None:
+        hbox:
+            style_prefix "quick"
 
-        xalign 0.5
-        yalign 1.0
+            xalign 0.5
+            yalign 1.0
 
-        textbutton _("Назад") action Rollback()
-        textbutton _("Пропуск") action Skip() alternate Skip(fast=True, confirm=True)
-        textbutton _("Авто") action Preference("auto-forward", "toggle")
-        textbutton _("Меню") action ShowMenu()
+            textbutton _("Назад") action Rollback()
+            textbutton _("Пропуск") action Skip() alternate Skip(fast=True, confirm=True)
+            textbutton _("Авто") action Preference("auto-forward", "toggle")
+            textbutton _("Меню") action ShowMenu()
 
 
 style window:

@@ -6,11 +6,41 @@ define chapter_numbers = (1, 2, 3, 4, 5)
 define chapters_in_development = {3, 4, 5} # Номера не законченных глав
 define config.no_replay_seen = True
 default persistent.chapter_checkpoints = {}
+default persistent.chapter_runs = {}
+default persistent.active_chapter_run = None
+
+init python:
+    def active_chapter_checkpoints():
+        return persistent.chapter_runs.get(
+            persistent.active_chapter_run, persistent.chapter_checkpoints
+        )
+
+    def activate_chapter_run(new_game=False):
+        run_autosaves.ensure_run_id()
+        run_id = run_autosaves.run_id
+        if new_game:
+            persistent.chapter_runs[run_id] = {}
+        elif run_id not in persistent.chapter_runs:
+            persistent.chapter_runs[run_id] = dict(persistent.chapter_checkpoints)
+
+        persistent.active_chapter_run = run_id
+        renpy.save_persistent()
+
+    def prepare_chapter(number):
+        if persistent.active_chapter_run is not None:
+            run_autosaves.run_id = persistent.active_chapter_run
+        else:
+            activate_chapter_run()
+
+        checkpoint = active_chapter_checkpoints().get(number, {})
+        store.sanity = checkpoint.get("sanity", 0)
+
+    config.after_load_callbacks.append(activate_chapter_run)
 
 label chapter_intro(number):
     stop music fadeout 1.5
-    if not _in_replay and number not in persistent.chapter_checkpoints:
-        $ persistent.chapter_checkpoints[number] = {"sanity": sanity}
+    if not _in_replay and number not in active_chapter_checkpoints():
+        $ active_chapter_checkpoints()[number] = {"sanity": sanity}
         $ renpy.save_persistent()
 
     call screen chapter_title_card(number)
@@ -121,7 +151,7 @@ screen chapters():
 
             for number in chapter_numbers:
                 $ entry = "chapter_{}".format(number)
-                $ checkpoint = persistent.chapter_checkpoints.get(number)
+                $ checkpoint = active_chapter_checkpoints().get(number)
                 $ legacy_start = number == 1 and renpy.seen_label("start")
                 $ in_development = number in chapters_in_development
                 $ unlocked = not in_development and renpy.has_label(entry) and (checkpoint is not None or legacy_start)
@@ -130,7 +160,8 @@ screen chapters():
                 button:
                     style "entry_card"
                     xysize (960, 102)
-                    action Replay(entry, scope=checkpoint or {}, locked=not unlocked)
+                    sensitive unlocked
+                    action [Function(prepare_chapter, number), Start(entry)]
 
                     hbox:
                         xpos 28

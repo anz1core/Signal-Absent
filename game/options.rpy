@@ -23,7 +23,7 @@ define gui.show_name = True
 
 ## Версия игры.
 
-define config.version = "beta-0.4"
+define config.version = "beta-0.5"
 
 
 ## Текст, помещённый в экран "Об игре". Поместите текст между тройными скобками.
@@ -155,9 +155,11 @@ default preferences.afm_time = 15
 ## Этот параметр обычно не должен изменяться, а если и изменился, должен быть
 ## текстовой строчкой, а не выражением.
 
-define config.save_directory = "conf.save-1795619773"
+define config.save_directory = "conf.save"
 
-
+python early:
+    import os
+    config.savedir = os.path.expandvars("%APPDATA%/SignalAbsent/conf.save") # путь до сохранений
 ## Иконка ######################################################################
 ##
 ## Иконка, показываемая на панели задач или на dock.

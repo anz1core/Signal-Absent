@@ -27,7 +27,6 @@ init python in run_autosaves:
                 raise renpy.loadsave.SaveAbort()
 
     def save_and_return_to_main_menu():
-        # A background autosave can still be waiting for the main thread.
         if not renpy.loadsave.autosave_not_running.is_set():
             return
 
