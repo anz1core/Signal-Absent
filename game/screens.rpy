@@ -124,7 +124,7 @@ transform tbc_pulse:
     linear 0.8 alpha 1.0
     repeat
 
-screen to_be_continued(chapter_title="КОНЕЦ БЕТЫ v0.5"):
+screen to_be_continued(chapter_title="КОНЕЦ ДЕМО-ВЕРСИИ 1.0"):
     modal True
     zorder 200
 
@@ -360,6 +360,11 @@ init python:
             self.elapsed = 0.0
 
         def update(self, source=None, pressed=False):
+            if renpy.is_skipping():
+                if renpy.seen_label("breathing"):
+                    return "win"
+                renpy.stop_skipping()
+
             now = breath_clock()
             delta = min(0.25, max(0.0, now - self.last_tick))
             self.last_tick = now
@@ -415,7 +420,7 @@ init python:
 
 transform breath_vision(panic, mistake):
     mesh True
-    shader "signal.breath_vision"
+    shader "breath_vision"
     u_panic panic
     u_mistake mistake
 

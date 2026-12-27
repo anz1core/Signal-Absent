@@ -10,7 +10,7 @@ init python:
 define sasha = Character('Саша:', kind=nvl, who_color="#008000", what_color="#f0f8ff", who_size=30, what_size=22, what_xpos=230)
 define msg = Character("Сострадальцы:", kind=nvl, who_color="#ff6347", what_color="#f0f8ff", who_size=30, what_size=22)
 define nar = Character(None, kind=nvl, what_size=24, what_xpos=120)
-define s = Character('Саша')
+define s = Character('Саша', color="#008000")
 define phrases = [
     "ВОЗДУХА!",
     "НЕ МОГУ ДЫШАТЬ!",
@@ -48,6 +48,12 @@ image double_door = Transform("images/backgrounds/college/fourth_floor/double_do
 image left_corridor_4_close = Transform("images/backgrounds/college/fourth_floor/corridor_left_closed.png", xysize=(1920, 1080))
 image 405_cab = Transform("images/backgrounds/college/fourth_floor/classroom_405.png", xysize=(1920, 1080))
 image Sasha_tired = Transform("images/sprites/sasha/sasha_tired.png", zoom = 0.47)
+image 408_dark = Transform("images/backgrounds/college/fourth_floor/408_cab.png", xysize=(1920, 1080))
+image 408_cab = Transform("images/backgrounds/college/fourth_floor/408_light.png", xysize=(1920, 1080))
+image right_corridor_4_dark = Transform("images/backgrounds/college/fourth_floor/right_dark_4.png", xysize=(1920, 1080))
+image bloody_corridor = Transform("images/backgrounds/college/fourth_floor/right_dark_4_body.png", xysize=(1920, 1080))
+image blood = Transform("images/backgrounds/college/fourth_floor/right_dark_4_trail.png", xysize=(1920, 1080))
+image exit4 = Transform("images/backgrounds/college/fourth_floor/double_door_dark_open.png", xysize=(1920, 1080))
 
 label hold_narration:
     window hide None
@@ -613,22 +619,129 @@ label chapter_2:
     "А потом, в самом конце, за каждой стяжкой петли, потрескиванием костей и бульканьем крови — приходит осознание. {w=0.4}Смерть близка."
     "Чаще заглатывает воздух, жмурится, смахивает пот. {w=0.2}Так человек волнуется и пытается свыкнуться с отвратной мыслью. {w=0.2}Но разве это возможно? {w=0.2}Принять такое и продолжать спокойно дышать, не тратя драгоценный воздух в коробке."
 
+    $ renpy.force_autosave(take_screenshot=True, block=True)
     scene black with dissolve
     call breathing_minigame from breathing
-    if _return == "win":
-        scene right_corridor_4 with Dissolve(0.8) 
-        show sasha_scared with Dissolve(0.8)
-        window show
-        stop music fadeout 1.0
-        "Только если хватит сил открыть крышку. Никто не говорил, что коробка закрыта на замок."
-        window hide
-        call screen to_be_continued with dissolve
-    else:
+    if _return == "lose":
         scene black with Dissolve(0.8)
         window show
-        "Навряд ли. Поэтому в конце концов он задохнется в герметичной коробке."
+        "Навряд ли. {w=0.2}Поэтому в конце концов он задохнется в герметичной коробке."
         $ renpy.end_replay()
         return
 
+    scene right_corridor_4 with Dissolve(0.8) 
+    show sasha_scared with Dissolve(0.8)
+    window show
+    stop music fadeout 1.0
+
+    "Только если хватит сил открыть крышку. {w=0.2}Никто не говорил, что коробка закрыта на замок."
+    "Оставаться на открытой местности небезопасно, ему нужно где-то спрятаться."
+    "Дверь в 408 кабинет приоткрыта. {w=0.2}Там, наверное, безопасно?"
+    scene 408_dark with Dissolve(0.6)
+    "Саша осторожно приоткрывает дверь. {w=0.2}Темно, свет выключен. {w=0.3}"
+    call hold_narration from lighter
+    play sound "sounds/flashlight.mp3" volume 2.0
+    scene 408_cab
+    call resume_narration from resume_lighter
+    extend "Он включает фонарик на телефоне и направляет внутрь. {w=0.2}Просто кабинет."
+    stop silence fadeout 1.0
+
+    "Тихо, слишком тихо. {w=0.2}Он даже не слышит гудение ламп, что было фоновым шумом. {w=0.2}Без них стало столь неуютно, что мурашки пробежали табором по его спине. {w=0.2}Сашу передернуло и захотелось выпить чего-нибудь горячего."
+    "Он перешагивает порог."
+
+    scene black with Dissolve(0.6)
+    "Где я?"
+
+    window hide
+    call classroom_maze from room_408
+    $ renpy.force_autosave(take_screenshot=True, block=True)
+    play silence "sounds/lamps_bzz.mp3" loop fadein 0.8 volume 0.8
+    show Sasha_tired with Dissolve(0.6)
+
+    "Выбравшись из кабинета, у Саши сформулировались некоторые вопросы."
+    "Он помнит, что до той картофелины мигал свет. {w=0.2}Связано ли это с его попаданием сюда? {w=0.2}До света у него было некомфортное чувство, но он скидывал это на сам колледж."
+    "То есть, только войдя в здание он уже попал в это место. {w=0.2}Но почему? {w=0.2}Почему до этого подобного не происходило, никто и не говорил о таком."
+
+    play music "<from 24>sounds/music/Impure Spectrum.mp3" volume 1.5 fadein 1.0 fadeout 1.0
+    unknown "Лучше, чем прыгать от одного к другому, давай разберём базу"
+    "Раздался голос в глухой тишине коридора."
+
+    hide Sasha_tired
+    show Sasha_terror at center, shake
+
+    s "Что? Кто ты?"
+    unknown "А кто ты?"
+    s "Александр"
+    "Недоверчиво ответил Саша, всё ещё судорожно проходя взглядом по помещению. {w=0.2}Пусто."
+    unknown "Где ты?"
+    "Саша уже хотел было сказать «в колледже», но быстро пресёк эту идею. {w=0.2}Было глупо после стольких метаний с надеждой дать столь наивный ответ."
+    s "Не знаю."
+    unknown "Ты не знаешь, где ты, где выход, кто эти твари, где твои друзья. {w=0.2}Ты веришь в счастливый конец?"
+    s "Да."
+
+    if sanity == 0:
+        play sound "sounds/min_laught.mp3"
+    else:
+        play sound "sounds/laught.wav"
+
+    "По коридору пронёсся смех. {w=0.2}Весь этот диалог напоминал те самые пафосные сцены злодеев, только это не он. {w=0.2}Это откровенная насмешка над судьбой Саши."
+    unknown "Хорошо, и что же ты сделаешь для него?"
+    s "В смысле?"
+    "Поразительно, как Саша не видел собеседника, но отчётливо слышал, как тот пытается сдержать смех."
+    unknown "Ты думаешь, что выберешься отсюда без особых усилий? {w=0.2}Ты идиот?"
+    s "А что мне делать? {w=0.2}У меня нет ни зацепок, ни уверенности, что не сдохну в следующий момент!"
+
+    "Голос затих. {nw} "
+    show right_corridor_4 at lamp_blink
+    show Sasha_terror at lamp_blink
+    extend "Мигнул свет."
+
+    unknown "Начинается"
+    "Cпокойно отреагировал собеседник. "
+    s "Что начинается?!"
+
+    show right_corridor_4 at lamp_blink
+    show Sasha_terror at lamp_blink
+    "Второй раз. {w=0.2}Саша стал дёргать ручки дверей: "
+    play sound "sounds/door01.mp3"
+    extend "412, "
+    play sound "sounds/door01.mp3"
+    extend "411, "
+    play sound "sounds/door01.mp3"
+    extend "408..."
+    "Ни одна не поддавалась. {w=0.2}В коридоре всё так же не было чужих звуков."
+    
+    unknown "Казнь непутевого студента."
+    s "Какая к черту казнь?!"
+    unknown "Ты буквально стоишь посреди открытой местности, как идеальная мишень."
+
+    show right_corridor_4 at lamp_blink
+    show Sasha_terror at lamp_blink
+    scene right_corridor_4_dark
+    show dark_terror_scared
+    "Третий раз мигнуло. {w=0.2}Всё потухло."
+    scene 405_cab with Dissolve(0.6)
+    play sound "sounds/closethedoor.mp3"
+
+    "Наконец-то Саша добрался до 405, где дверь осталась открытой. {w=0.2}С хлопком он закрыл её."
+    "В кабинете Саша включил свет и спрятался под учительский стол."
+    "Стал считать время. {w=0.5}Минута, две минуты. {w=0.2}Когда он должен выйти? {w=0.2}Как ему вообще выйти? {w=0.2}Три минуты. {w=0.2}Ноги начинали затекать и больно ныть. "
+    unknown "Вспомни, когда вернулся свет прошлый раз."
+    "Раздался тот же голос, что был в коридоре."
+    "Саша стал вспомнить и решив, что если не проверит, то помрет здесь согнутый в три погибели."
+    
+    show Sasha_terror with dissolve
+    "Вытащив себя из скрученного положения и немного размявшись, Саша выглянул из-за двери и увидел, лишь на пару мгновений."
+    play sound "sounds/drugs.mp3"
+    scene bloody_corridor with dissolve
+    "Как кто-то тащит тело. {w=0.}Саша не увидел носильщика, но увидел верхнюю часть тела. {w=0.2}Оно было знакомым, лица Саша не увидел, но сердце все равно упало в пятки."
+    scene blood with dissolve
+    "Главное руки жертвы были измазаны в чем-то. {w=0.2}Не кровь, но схожее. {w=0.2}Саша вышел из кабинета и пригляделся к оставленному следу. {w=0.2}Что-то темно бордовое и запахом плесени."
+    scene exit4 with dissolve
+    "Посветив на лестничный проем, Саша не увидел помех. {w=0.2}Выждав пару минут, никто на него не прыгнул, так что он осторожно шагнул во тьму пролета."
+    stop sound
+    stop music
+    stop silence 
+    call screen to_be_continued
     $ renpy.end_replay()
     return
