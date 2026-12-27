@@ -23,7 +23,7 @@ define gui.show_name = True
 
 ## Версия игры.
 
-define config.version = "beta-0.5"
+define config.version = "Demo-1.0"
 
 
 ## Текст, помещённый в экран "Об игре". Поместите текст между тройными скобками.
@@ -174,6 +174,8 @@ define config.window_icon = "gui/window_icon.png"
 
 init python:
 
+    config.keymap["director"] = []
+    _preferences.skip_unseen = False
     config.default_music_volume = 0.5
     config.default_sfx_volume = 0.5
     ## Следующие функции берут образцы файлов. Образцы файлов не учитывают

@@ -1,6 +1,6 @@
 init -2 python:
     renpy.register_shader(
-        "signal.breath_vision",
+        "breath_vision",
         glsl=100,
 
         variables="""
