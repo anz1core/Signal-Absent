@@ -198,6 +198,9 @@ init python:
     ## Классифицируйте файлы как None, чтобы исключить их из дистрибутивов.
 
     # Упаковываем все ресурсы и скомпилированные скрипты в архив
+    build.classify('game/build-sfx.*', None)
+    build.classify('game/cache/sfx-tools/**', None)
+    build.classify('game/saves/**', None)
     build.classify('game/**.png', 'archive')
     build.classify('game/**.jpg', 'archive')
     build.classify('game/**.webp', 'archive')
