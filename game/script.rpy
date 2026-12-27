@@ -441,6 +441,8 @@ label chapter_1:
         stop music fadeout 2.0
         scene black
         "В ладонях существа хрустит шея. {w=0.2}В глазах все темнеет. {w=0.2}Тело со шлепком падает на пол и не встает."
+        $ renpy.end_replay()
+        return
     else:
         scene black
         $ renpy.pause(1.0, hard=True)
